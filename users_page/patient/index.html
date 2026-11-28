@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đặt Lịch Khám Bệnh - Phòng Khám Đa Khoa Quốc Tế HealthCare</title>
+    <meta name="description" content="Hệ thống đặt lịch khám bệnh trực tuyến HealthCare. Đội ngũ bác sĩ chuyên khoa, tra cứu theo SĐT, quy trình đón tiếp chu đáo.">
+    
+    <!-- Google Fonts & FontAwesome Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=K2D:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="appointments/appointments.css">
+</head>
+<body>
+    <!-- Main Navigation Header -->
+    <header class="main-header" id="mainHeader">
+        <div class="container navbar">
+            <!-- Brand Logo -->
+            <a href="index.html" class="logo" aria-label="HealthCare Trang Chủ">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-heart-pulse"></i>
+                </div>
+                <div class="logo-text">
+                    <span class="brand-name"><span class="brand-health">Health</span><span class="brand-care">Care</span></span>
+                    <span class="brand-sub">Phòng Khám Đa Khoa Quốc Tế</span>
+                </div>
+            </a>
+
+            <!-- Mobile Hamburger Toggle -->
+            <button class="menu-toggle" id="menuToggle" aria-label="Mở Menu Điều Hướng">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+
+            <!-- Navigation Links -->
+            <nav class="nav-menu" id="navMenu">
+                <a href="#doctorsSection" class="nav-link active">
+                    <i class="fa-solid fa-user-doctor"></i> Đội Ngũ Bác Sĩ
+                </a>
+                <a href="#bookingSection" class="nav-link">
+                    <i class="fa-regular fa-calendar-check"></i> Đặt Lịch Khám
+                </a>
+                <a href="#lookupSection" class="nav-link">
+                    <i class="fa-solid fa-receipt"></i> Tra Cứu Lịch Hẹn
+                </a>
+                <button type="button" class="nav-link my-appts-nav-btn" id="navMyAppointmentsBtn" title="Xem danh sách lịch hẹn của bạn">
+                    <i class="fa-solid fa-clock-rotate-left"></i> Lịch Hẹn Của Bạn
+                    <span class="nav-appts-badge" id="navApptBadge">10</span>
+                </button>
+                <a href="#bookingSection" class="nav-btn booking-cta-btn">
+                    <i class="fa-solid fa-calendar-plus"></i> Đặt Lịch Ngay
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <!-- Hero Section with Triple-Color Palette Accents -->
+        <section class="patient-hero">
+            <div class="container hero-content-wrapper text-center">
+                <!-- Khung trắng viền xanh Light Ocean Blue -->
+                <div class="hero-intro-card">
+                    <div class="badge-pill">
+                        <span class="badge-glow"></span>
+                        <i class="fa-solid fa-shield-halved"></i> Tiêu Chuẩn Y Khoa Chất Lượng Cao
+                    </div>
+                    <h1>Đặt Lịch Khám Bệnh Trực Tuyến Nhanh Chóng &amp; Chu Đáo</h1>
+                    <p class="hero-desc">
+                        Chủ động tìm kiếm và chọn bác sĩ chuyên khoa hoặc để phòng khám tự động sắp xếp bác sĩ phù hợp nhất. Tùy chọn <strong>Khám Ưu Tiên</strong> để được đón tiếp riêng không cần chờ đợi.
+                    </p>
+                </div>
+
+                <!-- Statistics Cards Grid -->
+                <div class="hero-stats-grid">
+                    <div class="hero-stat-card">
+                        <div class="stat-card-icon icon-doctor">
+                            <i class="fa-solid fa-user-doctor"></i>
+                        </div>
+                        <div class="stat-card-content">
+                            <span class="stat-num" id="statDocCount">13+</span>
+                            <span class="stat-label">Bác sĩ chuyên khoa</span>
+                        </div>
+                    </div>
+                    <div class="hero-stat-card">
+                        <div class="stat-card-icon icon-dept">
+                            <i class="fa-solid fa-hospital"></i>
+                        </div>
+                        <div class="stat-card-content">
+                            <span class="stat-num">8</span>
+                            <span class="stat-label">Chuyên khoa mũi nhọn</span>
+                        </div>
+                    </div>
+                    <div class="hero-stat-card">
+                        <div class="stat-card-icon icon-time">
+                            <i class="fa-solid fa-bolt"></i>
+                        </div>
+                        <div class="stat-card-content">
+                            <span class="stat-num">100%</span>
+                            <span class="stat-label">Không cần chờ số</span>
+                        </div>
+                    </div>
+                    <div class="hero-stat-card">
+                        <div class="stat-card-icon icon-support">
+                            <i class="fa-solid fa-clock-rotate-left"></i>
+                        </div>
+                        <div class="stat-card-content">
+                            <span class="stat-num">24/7</span>
+                            <span class="stat-label">Hệ thống trực tuyến</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             SECTION 1: LƯỚI BÁC SĨ, TÌM KIẾM, LỌC KHOA
+             ========================================== -->
+        <section id="doctorsSection" class="section doctors-section">
+            <div class="container">
+                <!-- Doctor Search & Filter Control Bar (Khung tìm kiếm bọc cả phần Đội ngũ chuyên gia) -->
+                <div class="doctors-control-panel">
+                    <div class="section-header text-center doctors-panel-header">
+                        <div class="sub-badge"><i class="fa-solid fa-user-doctor"></i> ĐỘI NGŨ CHUYÊN GIA</div>
+                        <h2>Danh Sách &amp; Đội Ngũ Bác Sĩ Hàng Đầu</h2>
+                        <p>Đội ngũ chuyên gia, bác sĩ chuyên khoa giàu kinh nghiệm và tận tâm tại HealthCare</p>
+                    </div>
+
+                    <!-- Search Input with Clear Button -->
+                    <div class="doc-search-wrapper">
+                        <i class="fa-solid fa-magnifying-glass search-ico"></i>
+                        <input type="text" id="docSearchInput" placeholder="Tìm theo tên bác sĩ, học vị, chuyên khoa, triệu chứng điều trị..." autocomplete="off">
+                        <button type="button" class="clear-search-btn" id="clearSearchBtn" title="Xóa tìm kiếm" style="display: none;">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+
+                    <!-- Department Filter Tabs / Pills -->
+                    <div class="dept-filters-scroll">
+                        <div class="dept-filters" id="deptFilterContainer">
+                            <button class="filter-pill active" data-filter="all">
+                                <i class="fa-solid fa-border-all"></i> Tất Cả Chuyên Khoa
+                            </button>
+                            <!-- Chuyên khoa sẽ được render động từ data.js -->
+                        </div>
+                    </div>
+
+                    <!-- Active Filter & Sort Selector -->
+                    <div class="filter-status-bar">
+                        <div class="sort-select-box">
+                            <label for="doctorSortSelect"><i class="fa-solid fa-arrow-down-wide-short"></i> Sắp xếp:</label>
+                            <select id="doctorSortSelect">
+                                <option value="default">Mặc định</option>
+                                <option value="rating">Đánh giá cao nhất</option>
+                                <option value="exp">Nhiều năm kinh nghiệm</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Doctor Cards Grid -->
+                <div class="doctors-grid" id="doctorsGrid">
+                    <!-- Sẽ nạp động qua JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             SECTION 2: BIỂU MẪU ĐẶT LỊCH KHÁM BỆNH
+             ========================================== -->
+        <section id="bookingSection" class="section booking-section">
+            <div class="container">
+                <div class="section-header text-center">
+                    <div class="sub-badge"><i class="fa-regular fa-calendar-check"></i> ĐĂNG KÝ TRỰC TUYẾN</div>
+                    <h2>Biểu Mẫu Đặt Lịch Khám Bệnh</h2>
+                    <p>Vui lòng điền thông tin bên dưới để đăng ký lịch khám. Hệ thống tự động kiểm tra giờ trống theo thời gian thực.</p>
+                </div>
+
+                <div class="booking-wrapper">
+                    <form id="appointmentForm" class="appointment-form" novalidate>
+                        <!-- Step 1: Chọn Chuyên khoa, Bác sĩ & Loại hình khám -->
+                        <div class="form-card">
+                            <div class="form-card-header">
+                                <span class="step-badge">1</span>
+                                <div>
+                                    <h3>Chuyên Khoa & Loại Hình Khám</h3>
+                                </div>
+                            </div>
+
+                            <div class="form-grid">
+                                <!-- Chọn Chuyên khoa -->
+                                <div class="form-group full-width">
+                                    <label for="departmentSelect" class="form-label required">
+                                        <i class="fa-solid fa-hospital"></i> Chọn Chuyên Khoa Khám
+                                    </label>
+                                    <select id="departmentSelect" name="departmentId" class="form-control" required>
+                                        <option value="">-- Vui lòng chọn chuyên khoa --</option>
+                                    </select>
+                                    <span class="field-error-msg" id="deptError"></span>
+                                </div>
+
+                                <!-- Loại hình khám (Khám Ưu Tiên vs Khám Thường) -->
+                                <div class="form-group full-width">
+                                    <label class="form-label required">
+                                        <i class="fa-solid fa-ticket"></i> Chọn Loại Hình Khám Bệnh
+                                    </label>
+                                    <div class="exam-type-selector">
+                                        <!-- Khám Thường -->
+                                        <label class="type-card" for="typeStandard">
+                                            <input type="radio" name="examType" id="typeStandard" value="standard" checked>
+                                            <div class="type-card-content">
+                                                <div class="type-header">
+                                                    <span class="type-badge standard">Tiêu Chuẩn</span>
+                                                    <i class="fa-solid fa-check-circle check-icon"></i>
+                                                </div>
+                                                <h4>Khám Sức Khỏe Thường</h4>
+                                                <p>Quy trình khám lâm sàng chuẩn mực. Bác sĩ chuyên khoa luôn được hệ thống ghép ngẫu nhiên.</p>
+                                                <div class="type-price">Chi phí khám: <strong>150.000đ</strong></div>
+                                            </div>
+                                        </label>
+
+                                        <!-- Khám Ưu Tiên -->
+                                        <label class="type-card priority-card" for="typePriority">
+                                            <input type="radio" name="examType" id="typePriority" value="priority">
+                                            <div class="type-card-content">
+                                                <div class="type-header">
+                                                    <span class="type-badge priority"><i class="fa-solid fa-star"></i> KHÁM ƯU TIÊN</span>
+                                                    <i class="fa-solid fa-check-circle check-icon"></i>
+                                                </div>
+                                                <h4>Khám Ưu Tiên</h4>
+                                                <p>Tiếp nhận ngay lập tức, không chờ đợi, khu vực riêng và bệnh nhân được chủ động chọn bác sĩ.</p>
+                                                <div class="type-price">Chi phí khám: <strong>350.000đ</strong></div>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <!-- Chọn Bác Sĩ -->
+                                <div class="form-group full-width" id="doctorSelectGroup">
+                                    <label for="doctorSelect" class="form-label" id="doctorSelectLabel">
+                                        <i class="fa-solid fa-user-doctor"></i> Bác Sĩ Phụ Trách Khám
+                                    </label>
+                                    
+                                    <!-- Dòng thông báo khi chọn Khám Thường -->
+                                    <div class="doctor-standard-line" id="doctorStandardLine">
+                                        <i class="fa-solid fa-circle-check"></i>
+                                        <span>Hệ thống sẽ sắp xếp bác sĩ phù hợp với bạn</span>
+                                    </div>
+
+                                    <!-- Dropdown chọn bác sĩ khi chọn Khám Ưu Tiên -->
+                                    <div class="doctor-select-wrapper" id="doctorSelectWrapper" style="display: none; position: relative; margin-top: 6px;">
+                                        <select id="doctorSelect" name="doctorId" class="form-control">
+                                            <option value="random">-- Để phòng khám sắp xếp NGẪU NHIÊN bác sĩ trong khoa --</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 2: Chọn Thời gian & Giờ còn trống từ API -->
+                        <div class="form-card">
+                            <div class="form-card-header">
+                                <span class="step-badge">2</span>
+                                <div>
+                                    <h3>Thời Gian Khám</h3>
+                                </div>
+                            </div>
+
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="appointmentDate" class="form-label required">
+                                        <i class="fa-regular fa-calendar"></i> Ngày Khám Bệnh
+                                    </label>
+                                    <input type="date" id="appointmentDate" name="date" class="form-control" required>
+                                    <span class="field-error-msg" id="dateError"></span>
+                                </div>
+
+                                <div class="form-group full-width">
+                                    <div class="timeslot-header">
+                                        <label class="form-label required">
+                                            <i class="fa-regular fa-clock"></i> Khung Giờ Khám Bệnh
+                                        </label>
+                                        <span class="slot-summary-pill" id="slotSummaryPill">
+                                            <i class="fa-solid fa-circle-notch fa-spin"></i> Đang tải giờ trống...
+                                        </span>
+                                    </div>
+
+                                    <!-- Lưới khung giờ khám render từ API -->
+                                    <div class="timeslot-container" id="timeSlotsContainer">
+                                        <!-- Render từ API GET /api/available-slots -->
+                                    </div>
+                                    <span class="field-error-msg" id="timeSlotError"></span>
+                                    <input type="hidden" id="selectedTimeSlot" name="timeSlot" value="" required>
+
+                                    <!-- Chú giải khung giờ: 3 thẻ con nằm gọn trong thẻ cha -->
+                                    <div class="timeslot-legend-grid">
+                                        <div class="legend-subcard available-subcard">
+                                            <span class="legend-indicator available">
+                                                <span class="indicator-dot"></span>
+                                            </span>
+                                            <div class="legend-subcard-content">
+                                                <strong class="legend-subcard-title">Khung giờ còn trống</strong>
+                                                <span class="legend-subcard-desc">Sẵn sàng tiếp nhận đặt lịch</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="legend-subcard selected-subcard">
+                                            <span class="legend-indicator selected">
+                                                <i class="fa-solid fa-check"></i>
+                                            </span>
+                                            <div class="legend-subcard-content">
+                                                <strong class="legend-subcard-title">Khung giờ bạn đang chọn</strong>
+                                                <span class="legend-subcard-desc">Đang được chọn hiện tại</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="legend-subcard booked-subcard">
+                                            <span class="legend-indicator booked">
+                                                <i class="fa-solid fa-lock"></i>
+                                            </span>
+                                            <div class="legend-subcard-content">
+                                                <strong class="legend-subcard-title">Khung giờ đã kín lịch</strong>
+                                                <span class="legend-subcard-desc">Đã đủ số lượng tiếp nhận</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 3: Thông tin Bệnh nhân (Có kiểm tra JS) -->
+                        <div class="form-card">
+                            <div class="form-card-header">
+                                <span class="step-badge">3</span>
+                                <div>
+                                    <h3>Thông Tin Bệnh Nhân & Triệu Chứng</h3>
+                                </div>
+                            </div>
+
+                            <div class="form-grid">
+                                <!-- Họ tên -->
+                                <div class="form-group">
+                                    <label for="patientName" class="form-label required">
+                                        <i class="fa-regular fa-user"></i> Họ và Tên Bệnh Nhân
+                                    </label>
+                                    <input type="text" id="patientName" name="patientName" class="form-control" placeholder="Ví dụ: Nguyễn Văn An" required>
+                                    <span class="field-error-msg" id="nameError"></span>
+                                </div>
+
+                                <!-- Số điện thoại -->
+                                <div class="form-group">
+                                    <label for="patientPhone" class="form-label required">
+                                        <i class="fa-solid fa-phone"></i> Số Điện Thoại Liên Hệ
+                                    </label>
+                                    <input type="tel" id="patientPhone" name="phone" class="form-control" placeholder="Ví dụ: 0912345678" maxlength="11" required>
+                                    <span class="field-error-msg" id="phoneError"></span>
+                                </div>
+
+                                <!-- Ngày sinh -->
+                                <div class="form-group">
+                                    <label for="patientDob" class="form-label">
+                                        <i class="fa-regular fa-calendar-days"></i> Ngày / Năm Sinh
+                                    </label>
+                                    <input type="date" id="patientDob" name="dob" class="form-control">
+                                    <span class="field-error-msg" id="dobError"></span>
+                                </div>
+
+                                <!-- Giới tính -->
+                                <div class="form-group">
+                                    <label class="form-label">
+                                        <i class="fa-solid fa-venus-mars"></i> Giới Tính
+                                    </label>
+                                    <div class="gender-radio-group">
+                                        <label class="radio-label">
+                                            <input type="radio" name="gender" value="Nam" checked> Nam
+                                        </label>
+                                        <label class="radio-label">
+                                            <input type="radio" name="gender" value="Nữ"> Nữ
+                                        </label>
+                                        <label class="radio-label">
+                                            <input type="radio" name="gender" value="Khác"> Khác
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <!-- Triệu chứng -->
+                                <div class="form-group full-width">
+                                    <label for="patientSymptoms" class="form-label">
+                                        <i class="fa-solid fa-notes-medical"></i> Lý Do Khám & Triệu Chứng Ban Đầu
+                                    </label>
+                                    <textarea id="patientSymptoms" name="symptoms" class="form-control" rows="3" placeholder="Mô tả cụ thể triệu chứng hiện tại, tiền sử dị ứng hoặc yêu cầu thêm với bác sĩ..."></textarea>
+                                    
+                                    <!-- Gợi ý nhanh triệu chứng -->
+                                    <div class="quick-symptoms-chips">
+                                        <span class="chip-label"><i class="fa-solid fa-lightbulb"></i> Gợi ý nhanh:</span>
+                                        <button type="button" class="symptom-chip" data-text="Khám sức khỏe tổng quát định kỳ">Khám tổng quát</button>
+                                        <button type="button" class="symptom-chip" data-text="Đau tức ngực, hồi hộp đánh trống ngực">Đau ngực, tim đập nhanh</button>
+                                        <button type="button" class="symptom-chip" data-text="Đau thượng vị, ợ chua, khó tiêu">Đau dạ dày, ợ chua</button>
+                                        <button type="button" class="symptom-chip" data-text="Sốt cao, ho khan, đau rát họng">Sốt, ho đau họng</button>
+                                        <button type="button" class="symptom-chip" data-text="Mẩn ngứa da, dị ứng thời tiết">Mẩn ngứa dị ứng</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="form-submit-box">
+                            <button type="submit" class="btn btn-primary btn-large" id="submitBookingBtn">
+                                <span class="btn-spinner" id="bookingSpinner" style="display: none;"><i class="fa-solid fa-circle-notch fa-spin"></i></span>
+                                <i class="fa-solid fa-check"></i> Xác Nhận Đặt Lịch & Nhận Phiếu Khám
+                            </button>
+                            <p class="submit-note">
+                                <i class="fa-solid fa-lock"></i> Thông tin bệnh nhân được mã hóa và bảo mật tuyệt đối theo tiêu chuẩn y tế quốc tế.
+                            </p>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             SECTION 3: TRA CỨU LỊCH THEO SỐ ĐIỆN THOẠI
+             ========================================== -->
+        <section id="lookupSection" class="section lookup-section">
+            <div class="container">
+                <div class="section-header text-center">
+                    <div class="sub-badge"><i class="fa-solid fa-receipt"></i> TRA CỨU TRỰC TUYẾN</div>
+                    <h2>Tra Cứu Lịch Hẹn & Phiếu Khám Của Bạn</h2>
+                    <p>Nhập số điện thoại đã đăng ký để kiểm tra trạng thái phiếu khám, lịch sử hẹn và kết quả chẩn đoán</p>
+                </div>
+
+                <div class="lookup-box">
+                    <div class="search-input-group">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" id="searchPhoneInput" placeholder="Nhập số điện thoại hoặc mã phiếu khám (VD: PK-1001)..." autocomplete="off">
+                        <button type="button" class="btn btn-primary" id="searchBtn">
+                            <i class="fa-solid fa-search"></i> Tra Cứu Ngay
+                        </button>
+                    </div>
+                    <div class="lookup-help-text">
+                        <i class="fa-solid fa-circle-info"></i> Hệ thống hỗ trợ tra cứu nhanh bằng số điện thoại đặt hẹn hoặc mã phiếu khám điện tử
+                    </div>
+                </div>
+
+                <!-- Danh sách kết quả tra cứu -->
+                <div class="appointment-results" id="appointmentResults">
+                    <!-- Được render từ JS -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==========================================
+         MODAL 1: CHI TIẾT HỒ SƠ BÁC SĨ (DOCTOR DETAIL)
+         ========================================== -->
+    <div class="modal-overlay" id="doctorDetailModal" role="dialog" aria-modal="true" aria-labelledby="modalDocName">
+        <div class="modal-dialog doctor-detail-dialog">
+            <button class="modal-close-btn" id="closeDoctorModal" aria-label="Đóng">&times;</button>
+            <div class="doctor-detail-container" id="doctorDetailContainer">
+                <!-- Nội dung chi tiết hồ sơ sẽ được render từ JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         MODAL 2: CHI TIẾT PHIẾU KHÁM ĐIỆN TỬ (E-TICKET)
+         ========================================== -->
+    <div class="modal-overlay" id="ticketModal" role="dialog" aria-modal="true" aria-labelledby="ticketTitle">
+        <div class="modal-dialog ticket-modal-dialog">
+            <button class="modal-close-btn" id="closeTicketModal" aria-label="Đóng">&times;</button>
+            <div class="ticket-container" id="ticketContainer">
+                <!-- Nội dung phiếu khám render từ JS -->
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" id="printTicketBtn">
+                    <i class="fa-solid fa-print"></i> In Phiếu Khám
+                </button>
+                <button type="button" class="btn btn-outline" id="downloadTicketBtn">
+                    <i class="fa-solid fa-download"></i> Lưu File Phiếu
+                </button>
+                <button type="button" class="btn btn-primary" id="doneTicketBtn">
+                    <i class="fa-solid fa-check"></i> Hoàn Tất & Đóng
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+    <!-- Floating Quick Access Button (Bên phải trang web) -->
+    <div class="floating-my-appts-btn" id="openMyAppointmentsBtn" title="Xem các lịch hẹn của bạn">
+        <div class="my-appts-badge-icon">
+            <i class="fa-solid fa-calendar-check"></i>
+            <span class="pulse-indicator"></span>
+        </div>
+        <div class="my-appts-label-box">
+            <span class="my-appts-title">Lịch Hẹn Của Bạn</span>
+            <span class="my-appts-sub" id="myApptsCountBadge">Đang tải...</span>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         RIGHT SIDEBAR DRAWER: CÁC LỊCH HẸN CỦA BẠN (SẮP TỚI & ĐÃ KHÁM + PHÂN TRANG)
+         ========================================================================= -->
+    <div class="my-appts-drawer-backdrop" id="myApptsDrawerBackdrop"></div>
+    <aside class="my-appts-drawer" id="myApptsDrawer" aria-label="Các Lịch Hẹn Của Bạn">
+        <div class="drawer-header">
+            <div class="drawer-header-left">
+                <div class="drawer-icon-box">
+                    <i class="fa-solid fa-calendar-days"></i>
+                </div>
+                <div>
+                    <h3>Các Lịch Hẹn Của Bạn</h3>
+                    <p class="drawer-sub">Lịch khám sắp tới &amp; lịch sử đã khám</p>
+                </div>
+            </div>
+            <button type="button" class="drawer-close-btn" id="closeMyApptsDrawerBtn" aria-label="Đóng bảng lịch hẹn">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <!-- Filter Tabs: Tất cả, Sắp tới, Đã khám -->
+        <div class="drawer-filter-tabs">
+            <button type="button" class="drawer-tab active" data-tab="all">
+                Tất Cả <span class="tab-count" id="countTabAll">0</span>
+            </button>
+            <button type="button" class="drawer-tab" data-tab="upcoming">
+                Sắp Tới <span class="tab-count" id="countTabUpcoming">0</span>
+            </button>
+            <button type="button" class="drawer-tab" data-tab="completed">
+                Đã Khám <span class="tab-count" id="countTabCompleted">0</span>
+            </button>
+        </div>
+
+        <!-- Appointments List Container (Render 5 lịch mỗi trang) -->
+        <div class="drawer-body" id="myApptsListContainer">
+            <!-- Render động bằng JS -->
+        </div>
+
+        <!-- Pagination Controls (Phân trang: mỗi trang 5 lịch) -->
+        <div class="drawer-footer">
+            <div class="drawer-pagination-info" id="drawerPaginationInfo">
+                Trang 1 / 1
+            </div>
+            <div class="drawer-pagination-btns">
+                <button type="button" class="pag-btn" id="drawerPrevPageBtn" title="Trang trước">
+                    <i class="fa-solid fa-chevron-left"></i> Trước
+                </button>
+                <div class="pag-pages-list" id="drawerPageNumbers">
+                    <!-- Các số trang 1, 2, ... -->
+                </div>
+                <button type="button" class="pag-btn" id="drawerNextPageBtn" title="Trang kế">
+                    Sau <i class="fa-solid fa-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Footer -->
+    <footer class="main-footer">
+        <div class="container footer-grid">
+            <div class="footer-col brand-col">
+                <div class="logo">
+                    <div class="logo-icon"><i class="fa-solid fa-heart-pulse"></i></div>
+                    <div class="logo-text">
+                        <span class="brand-name"><span class="brand-health">Health</span><span class="brand-care">Care</span></span>
+                        <span class="brand-sub">Phòng Khám Đa Khoa Quốc Tế</span>
+                    </div>
+                </div>
+                <p class="footer-desc">
+                    Hệ thống phòng khám đa khoa quốc tế kết hợp công nghệ đặt lịch thông minh, mang lại trải nghiệm y tế tiện lợi, nhanh chóng và tận tâm cho mọi bệnh nhân.
+                </p>
+                <div class="social-links">
+                    <a href="#" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+                    <a href="#" aria-label="Youtube"><i class="fa-brands fa-youtube"></i></a>
+                    <a href="#" aria-label="Tiktok"><i class="fa-brands fa-tiktok"></i></a>
+                    <a href="#" aria-label="Zalo"><i class="fa-solid fa-comment-dots"></i></a>
+                </div>
+            </div>
+
+            <div class="footer-col">
+                <h4>Liên Kết Nhanh</h4>
+                <ul class="footer-links">
+                    <li><a href="#doctorsSection"><i class="fa-solid fa-angle-right"></i> Lưới bác sĩ chuyên khoa</a></li>
+                    <li><a href="#bookingSection"><i class="fa-solid fa-angle-right"></i> Biểu mẫu đặt lịch khám</a></li>
+                    <li><a href="#lookupSection"><i class="fa-solid fa-angle-right"></i> Tra cứu phiếu khám theo SĐT</a></li>
+                    <li><a href="#bookingSection"><i class="fa-solid fa-angle-right"></i> Quy trình tiếp nhận khám</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h4>Chuyên Khoa Mũi Nhọn</h4>
+                <ul class="footer-links">
+                    <li><a href="#bookingSection">Khoa Nội Tổng Quát</a></li>
+                    <li><a href="#bookingSection">Khoa Tim Mạch Kỹ Thuật Cao</a></li>
+                    <li><a href="#bookingSection">Khoa Nhi & Chủng Ngừa</a></li>
+                    <li><a href="#bookingSection">Khoa Tai Mũi Họng Nội Soi NBI</a></li>
+                    <li><a href="#bookingSection">Khoa Da Liễu Thẩm Mỹ Y Khoa</a></li>
+                    <li><a href="#bookingSection">Khoa Sản Phụ Khoa Siêu Âm 4D</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h4>Thông Tin Liên Hệ</h4>
+                <ul class="contact-info">
+                    <li><i class="fa-solid fa-location-dot"></i> Số 126 Đường Đại Dương, Phường Bến Nghé, Quận 1, TP.HCM</li>
+                    <li><i class="fa-solid fa-phone"></i> Hotline Đặt Lịch: <strong>1900 6868</strong></li>
+                    <li><i class="fa-solid fa-envelope"></i> contact@healthcareclinic.vn</li>
+                    <li><i class="fa-solid fa-clock"></i> Khám bệnh: 07:30 - 20:00 (Thứ 2 - Chủ Nhật)</li>
+                    <li><i class="fa-solid fa-truck-medical"></i> Cấp cứu ngoại viện: <strong>(028) 3822 9999</strong></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <div class="container text-center">
+                <p>&copy; 2026 HealthCare Clinic. Bản quyền thuộc về Phòng Khám Đa Khoa Quốc Tế HealthCare. Tiêu chuẩn y khoa chất lượng cao.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="../shared/data.js"></script>
+    <script src="../shared/api.js"></script>
+    <script src="appointments/appointments.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
