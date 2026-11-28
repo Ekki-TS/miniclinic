@@ -1,0 +1,6 @@
+config/db.local.php
+uploads/doctors/*
+!uploads/doctors/.gitkeep
+.vscode/
+.DS_Store
+Thumbs.db
