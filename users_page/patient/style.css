@@ -1601,6 +1601,24 @@ img {
     gap: 14px;
 }
 
+.dual-lookup-group {
+    padding: 8px 10px 8px 16px;
+    gap: 12px;
+}
+
+.dual-lookup-group .input-with-icon {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+}
+
+.dual-lookup-group .input-with-icon + .input-with-icon {
+    border-left: 1px solid var(--amethyst-100);
+    padding-left: 14px;
+}
+
 .search-input-group:focus-within {
     border-color: var(--ocean-500);
     box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.15), 0 8px 24px rgba(14, 165, 233, 0.12);

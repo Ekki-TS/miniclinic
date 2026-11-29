@@ -1,0 +1,8 @@
+<?php
+// Template cấu hình cơ sở dữ liệu cục bộ (đã được .gitignore bỏ qua không commit lên GitHub)
+return [
+    'host' => '127.0.0.1',
+    'name' => 'miniclinic',
+    'user' => 'root',
+    'pass' => '', // Nhập mật khẩu MySQL của máy bạn tại đây
+];
