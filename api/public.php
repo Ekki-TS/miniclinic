@@ -19,33 +19,70 @@ require_once __DIR__ . '/../includes/booking.php';
 
 $action = $_GET['action'] ?? '';
 
-// 1. LẤY DANH SÁCH CHUYÊN KHOA
+// 1. LẤY DANH SÁCH CHUYÊN KHOA (TỪ DATABASE miniclinic)
 if ($action === 'specialties') {
     require_method('GET');
     $st = db()->query('SELECT id, name, description FROM specialties ORDER BY id ASC');
     respond(true, $st->fetchAll());
 }
 
-// 2. LẤY DANH SÁCH BÁC SĨ (CÓ THỂ LỌC THEO CHUYÊN KHOA)
+// 2. LẤY DANH SÁCH BÁC SĨ (TỪ DATABASE miniclinic, CÓ THỂ LỌC THEO KHOA / TÌM KIẾM)
 if ($action === 'doctors') {
     require_method('GET');
     $specialtyId = filter_var($_GET['specialty_id'] ?? null, FILTER_VALIDATE_INT);
+    $search = trim((string)($_GET['search'] ?? ''));
+
+    $where = ['d.is_active = 1'];
     $params = [];
+
+    if ($specialtyId) {
+        $where[] = 'd.specialty_id = ?';
+        $params[] = $specialtyId;
+    }
+
+    if ($search !== '') {
+        $where[] = '(d.full_name LIKE ? OR s.name LIKE ? OR d.description LIKE ?)';
+        $searchTerm = '%' . $search . '%';
+        $params[] = $searchTerm;
+        $params[] = $searchTerm;
+        $params[] = $searchTerm;
+    }
+
     $sql = "SELECT d.id, d.specialty_id, s.name AS specialty_name, d.full_name, d.phone, d.photo, d.description
             FROM doctors d
             JOIN specialties s ON s.id = d.specialty_id
-            WHERE d.is_active = 1";
-    if ($specialtyId) {
-        $sql .= " AND d.specialty_id = ?";
-        $params[] = $specialtyId;
-    }
-    $sql .= " ORDER BY d.id ASC";
+            WHERE " . implode(' AND ', $where) . "
+            ORDER BY d.id ASC";
     $st = db()->prepare($sql);
     $st->execute($params);
     respond(true, $st->fetchAll());
 }
 
-// 3. LẤY KHUNG GIỜ CÒN TRỐNG (GỌI free_slots TRONG includes/booking.php)
+// 3. XEM CHI TIẾT HỒ SƠ MỘT BÁC SĨ (TỪ DATABASE miniclinic THEO ID SỐ NGUYÊN)
+if ($action === 'doctor_detail' || $action === 'doctor') {
+    require_method('GET');
+    $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
+    if (!$id) {
+        respond(false, null, 'Thiếu doctor_id hợp lệ (phải là số nguyên)', 422);
+    }
+
+    $st = db()->prepare(
+        "SELECT d.id, d.specialty_id, s.name AS specialty_name, d.full_name, d.phone, d.photo, d.description, d.created_at
+         FROM doctors d
+         JOIN specialties s ON s.id = d.specialty_id
+         WHERE d.id = ? AND d.is_active = 1"
+    );
+    $st->execute([$id]);
+    $doc = $st->fetch();
+
+    if (!$doc) {
+        respond(false, null, 'Không tìm thấy bác sĩ yêu cầu', 404);
+    }
+
+    respond(true, $doc);
+}
+
+// 4. LẤY KHUNG GIỜ CÒN TRỐNG (GỌI free_slots TRONG includes/booking.php)
 if ($action === 'slots') {
     require_method('GET');
     $doctorId = filter_var($_GET['doctor_id'] ?? null, FILTER_VALIDATE_INT);
@@ -82,7 +119,7 @@ if ($action === 'slots') {
     ]);
 }
 
-// 4. ĐẶT LỊCH KHÁM BỆNH (GỌI create_appointment TRONG includes/booking.php)
+// 5. ĐẶT LỊCH KHÁM BỆNH (GỌI create_appointment TRONG includes/booking.php)
 if ($action === 'book') {
     require_method('POST');
     $input = json_input();
@@ -107,7 +144,7 @@ if ($action === 'book') {
     }
 }
 
-// 5. TRA CỨU LỊCH HẸN (BẮT BUỘC CẢ SĐT + MÃ LỊCH, KHÔNG TRẢ TOÀN BỘ LỊCH)
+// 6. TRA CỨU LỊCH HẸN (BẮT BUỘC CẢ SĐT + MÃ LỊCH, KHÔNG TRẢ TOÀN BỘ LỊCH)
 if ($action === 'lookup') {
     require_method('GET');
     $phone = trim((string)($_GET['phone'] ?? ''));
@@ -141,7 +178,7 @@ if ($action === 'lookup') {
     respond(true, $appt);
 }
 
-// 6. HỦY LỊCH HẸN (BẮT BUỘC CẢ SĐT + MÃ LỊCH)
+// 7. HỦY LỊCH HẸN (BẮT BUỘC CẢ SĐT + MÃ LỊCH)
 if ($action === 'cancel') {
     require_method('POST');
     $input = json_input();

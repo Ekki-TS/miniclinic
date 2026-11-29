@@ -806,7 +806,7 @@ def get_appointment_by_id(db: Session, apt_id: str) -> Optional[model.Appointmen
 def cancel_appointment(db: Session, apt_id: str) -> Optional[model.Appointment]:
     apt = db.query(model.Appointment).filter(model.Appointment.id == apt_id).first()
     if apt is not None:
-        apt.status = "cancelled"
+        setattr(apt, "status", "cancelled")
         db.commit()
         db.refresh(apt)
     return apt
