@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MiniClinic - Quản trị hệ thống</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Vùng thông báo Toast -->
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+    <!-- Màn hình đăng nhập Admin -->
+    <section id="loginView" class="login-wrapper">
+        <div class="login-card">
+            <div class="brand">
+                <span class="brand-badge">+</span>
+                <div>
+                    <h1>MiniClinic Admin</h1>
+                    <p>Hệ thống quản lý phòng khám</p>
+                </div>
+            </div>
+            <form id="loginForm" class="stack">
+                <div class="field">
+                    <label for="loginUsername">Tên đăng nhập</label>
+                    <input type="text" id="loginUsername" name="username" required autocomplete="username" placeholder="admin">
+                </div>
+                <div class="field">
+                    <label for="loginPassword">Mật khẩu</label>
+                    <input type="password" id="loginPassword" name="password" required autocomplete="current-password" placeholder="••••••">
+                </div>
+                <p id="loginError" class="error-text hidden"></p>
+                <button type="submit" class="btn btn-primary btn-full" id="loginBtn">Đăng nhập</button>
+            </form>
+            <p class="hint">Tài khoản mặc định (seed): <strong>admin</strong> / <strong>admin123</strong></p>
+        </div>
+    </section>
+
+    <!-- Giao diện chính sau khi đăng nhập -->
+    <div id="appView" class="app-layout hidden">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <span class="brand-badge">+</span>
+                <div>
+                    <h2>MiniClinic</h2>
+                    <small>Trang quản trị</small>
+                </div>
+            </div>
+            <nav class="nav-menu">
+                <button type="button" class="nav-item active" data-tab="doctors">Quản lý Bác sĩ</button>
+                <button type="button" class="nav-item" data-tab="specialties">Quản lý Chuyên khoa</button>
+                <button type="button" class="nav-item" data-tab="appointments">Lịch hẹn khám</button>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <strong id="adminName">Quản trị viên</strong>
+                    <small id="adminUsername">@admin</small>
+                </div>
+                <button type="button" id="logoutBtn" class="btn btn-outline btn-sm">Đăng xuất</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <!-- Thống kê nhanh -->
+            <section class="stats-grid" id="statsGrid">
+                <div class="stat-card">
+                    <span>Bác sĩ đang hoạt động</span>
+                    <strong id="statDoctors">0</strong>
+                </div>
+                <div class="stat-card">
+                    <span>Chuyên khoa</span>
+                    <strong id="statSpecialties">0</strong>
+                </div>
+                <div class="stat-card">
+                    <span>Lịch hẹn hôm nay</span>
+                    <strong id="statToday">0</strong>
+                </div>
+                <div class="stat-card">
+                    <span>Tổng lịch hẹn</span>
+                    <strong id="statAppointments">0</strong>
+                </div>
+            </section>
+
+            <!-- TAB 1: QUẢN LÝ BÁC SĨ -->
+            <section id="tab-doctors" class="tab-panel">
+                <div class="panel-header">
+                    <div>
+                        <h2>Danh sách Bác sĩ</h2>
+                        <p>Thêm, sửa, xóa thông tin bác sĩ và ảnh đại diện</p>
+                    </div>
+                    <button type="button" class="btn btn-primary" id="btnAddDoctor">+ Thêm bác sĩ</button>
+                </div>
+
+                <div class="toolbar">
+                    <input type="search" id="doctorSearch" placeholder="Tìm theo tên hoặc SĐT bác sĩ...">
+                    <select id="doctorFilterSpecialty">
+                        <option value="">Tất cả chuyên khoa</option>
+                    </select>
+                    <select id="doctorFilterActive">
+                        <option value="">Tất cả trạng thái</option>
+                        <option value="1">Đang hoạt động</option>
+                        <option value="0">Ngưng hoạt động</option>
+                    </select>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Ảnh</th>
+                                <th>Họ tên</th>
+                                <th>Chuyên khoa</th>
+                                <th>Số điện thoại</th>
+                                <th>Trạng thái</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="doctorsTableBody">
+                            <tr><td colspan="7" class="empty-cell">Đang tải dữ liệu...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- TAB 2: QUẢN LÝ CHUYÊN KHOA -->
+            <section id="tab-specialties" class="tab-panel hidden">
+                <div class="panel-header">
+                    <div>
+                        <h2>Danh sách Chuyên khoa</h2>
+                        <p>Quản lý chuyên khoa khám bệnh của phòng khám</p>
+                    </div>
+                    <button type="button" class="btn btn-primary" id="btnAddSpecialty">+ Thêm chuyên khoa</button>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Tên chuyên khoa</th>
+                                <th>Mô tả</th>
+                                <th>Số bác sĩ</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="specialtiesTableBody">
+                            <tr><td colspan="5" class="empty-cell">Đang tải dữ liệu...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- TAB 3: LỊCH HẸN KHÁM -->
+            <section id="tab-appointments" class="tab-panel hidden">
+                <div class="panel-header">
+                    <div>
+                        <h2>Danh sách Lịch hẹn</h2>
+                        <p>Theo dõi và duyệt lịch hẹn từ bệnh nhân</p>
+                    </div>
+                </div>
+                <div class="toolbar">
+                    <select id="apptFilterStatus">
+                        <option value="">Tất cả trạng thái</option>
+                        <option value="pending">Chờ duyệt</option>
+                        <option value="approved">Đã duyệt</option>
+                        <option value="cancelled">Đã hủy</option>
+                    </select>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Mã</th>
+                                <th>Bệnh nhân</th>
+                                <th>SĐT</th>
+                                <th>Bác sĩ</th>
+                                <th>Ngày / Giờ</th>
+                                <th>Trạng thái</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="appointmentsTableBody">
+                            <tr><td colspan="7" class="empty-cell">Đang tải dữ liệu...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal Thêm / Sửa Bác sĩ -->
+    <div id="doctorModal" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="doctorModalTitle">Thêm bác sĩ</h3>
+                <button type="button" class="icon-close" data-close-modal="doctorModal">&times;</button>
+            </div>
+            <form id="doctorForm" class="stack">
+                <input type="hidden" id="doctorId">
+                <div class="field">
+                    <label for="doctorFullName">Họ và tên <span class="req">*</span></label>
+                    <input type="text" id="doctorFullName" required maxlength="100" placeholder="VD: BS. Nguyễn Văn A">
+                </div>
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="doctorSpecialtyId">Chuyên khoa <span class="req">*</span></label>
+                        <select id="doctorSpecialtyId" required></select>
+                    </div>
+                    <div class="field">
+                        <label for="doctorPhone">Số điện thoại</label>
+                        <input type="tel" id="doctorPhone" maxlength="15" placeholder="0900000001">
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="doctorDescription">Mô tả / Kinh nghiệm</label>
+                    <textarea id="doctorDescription" rows="3" placeholder="Giới thiệu chuyên môn, kinh nghiệm..."></textarea>
+                </div>
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="doctorPhoto">Ảnh đại diện (JPG, PNG, WEBP ≤ 2MB)</label>
+                        <input type="file" id="doctorPhoto" accept="image/jpeg,image/png,image/webp">
+                    </div>
+                    <div class="field">
+                        <label for="doctorIsActive">Trạng thái</label>
+                        <select id="doctorIsActive">
+                            <option value="1">Đang hoạt động</option>
+                            <option value="0">Ngưng hoạt động</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="doctorPhotoPreviewWrap" class="photo-preview hidden">
+                    <img id="doctorPhotoPreview" src="" alt="Xem trước ảnh bác sĩ">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" data-close-modal="doctorModal">Hủy</button>
+                    <button type="submit" class="btn btn-primary" id="saveDoctorBtn">Lưu thông tin</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Thêm / Sửa Chuyên khoa -->
+    <div id="specialtyModal" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="specialtyModalTitle">Thêm chuyên khoa</h3>
+                <button type="button" class="icon-close" data-close-modal="specialtyModal">&times;</button>
+            </div>
+            <form id="specialtyForm" class="stack">
+                <input type="hidden" id="specialtyId">
+                <div class="field">
+                    <label for="specialtyName">Tên chuyên khoa <span class="req">*</span></label>
+                    <input type="text" id="specialtyName" required maxlength="100" placeholder="VD: Tim mạch">
+                </div>
+                <div class="field">
+                    <label for="specialtyDescription">Mô tả</label>
+                    <textarea id="specialtyDescription" rows="3" placeholder="Mô tả ngắn về chuyên khoa..."></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" data-close-modal="specialtyModal">Hủy</button>
+                    <button type="submit" class="btn btn-primary" id="saveSpecialtyBtn">Lưu chuyên khoa</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
