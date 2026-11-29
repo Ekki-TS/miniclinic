@@ -1,233 +1,17 @@
 /**
- * HEALTHCARE CLINIC - APPOINTMENTS DRAWER & DATA MODULE
- * Folder: /appointments/
- * Module quản lý danh sách lịch hẹn bên phải trang web, phân trang 5 lịch/trang,
- * kèm sẵn 10 dữ liệu lịch khám ảo (5 sắp tới + 5 đã khám).
+ * HEALTHCARE CLINIC - APPOINTMENTS DRAWER MODULE
+ * Quản lý danh sách lịch hẹn bên phải trang web, phân trang 5 lịch/trang.
+ * 
+ * NGUYÊN TẮC:
+ * 1. KHÔNG dùng mock data / dữ liệu giả.
+ * 2. KHÔNG gọi /api/appointments cũ (FastAPI cũ) để tránh lỗi 404.
+ * 3. Lưu trữ các lịch hẹn do chính bệnh nhân đã đặt thành công trong trình duyệt.
  */
 
 (function () {
     'use strict';
 
-    // Helper tính ngày linh hoạt
-    function getOffsetDate(offsetDays = 0) {
-        const d = new Date();
-        d.setDate(d.getDate() + offsetDays);
-        const yyyy = d.getFullYear();
-        const mm = String(d.getMonth() + 1).padStart(2, '0');
-        const dd = String(d.getDate()).padStart(2, '0');
-        return `${yyyy}-${mm}-${dd}`;
-    }
-
-    // =========================================================================
-    // 1. TẬP DỮ LIỆU LỊCH KHÁM ẢO (10 APPOINTMENTS MẪU CHUẨN)
-    // =========================================================================
-    const MOCK_APPOINTMENTS = [
-        // 5 LỊCH KHÁM SẮP TỚI (WAITING / IN_PROGRESS)
-        {
-            id: 'PK-1021',
-            patientName: 'Trần Văn Nam',
-            phone: '0912 345 678',
-            dob: '1988-04-12',
-            gender: 'Nam',
-            departmentId: 'noi-tong-quat',
-            departmentName: 'Khoa Nội Tổng Quát',
-            doctorId: 'doc-001',
-            doctorName: 'BS. CKII Nguyễn Văn An',
-            room: 'Phòng 101 - Tầng 1',
-            isRandomDoctor: false,
-            type: 'priority',
-            date: getOffsetDate(0),
-            timeSlot: '08:00 - 08:30',
-            symptoms: 'Thường xuyên đau thượng vị, ợ hơi, chướng bụng sau khi ăn no.',
-            status: 'waiting',
-            diagnosis: '',
-            createdAt: new Date(Date.now() - 3600000 * 2).toISOString()
-        },
-        {
-            id: 'PK-1022',
-            patientName: 'Lê Thị Thu Thảo',
-            phone: '0988 765 432',
-            dob: '1995-09-20',
-            gender: 'Nữ',
-            departmentId: 'tim-mach',
-            departmentName: 'Khoa Tim Mạch',
-            doctorId: 'doc-003',
-            doctorName: 'PGS. TS. BS Lê Hoàng Quân',
-            room: 'Phòng 201 - Tầng 2',
-            isRandomDoctor: true,
-            type: 'standard',
-            date: getOffsetDate(0),
-            timeSlot: '09:00 - 09:30',
-            symptoms: 'Hồi hộp đánh trống ngực, khó thở nhẹ khi leo cầu thang.',
-            status: 'waiting',
-            diagnosis: '',
-            createdAt: new Date(Date.now() - 3600000 * 5).toISOString()
-        },
-        {
-            id: 'PK-1023',
-            patientName: 'Nguyễn Minh Khang',
-            phone: '0934 567 890',
-            dob: '2019-06-15',
-            gender: 'Nam',
-            departmentId: 'nhi-khoa',
-            departmentName: 'Khoa Nhi',
-            doctorId: 'doc-005',
-            doctorName: 'ThS. BS Đỗ Thị Thúy Hằng',
-            room: 'Phòng 105 - Tầng 1',
-            isRandomDoctor: false,
-            type: 'priority',
-            date: getOffsetDate(1),
-            timeSlot: '09:30 - 10:00',
-            symptoms: 'Bé sốt 38.5 độ ngày thứ 2, ho khan từng cơn, biếng ăn.',
-            status: 'waiting',
-            diagnosis: '',
-            createdAt: new Date(Date.now() - 3600000 * 8).toISOString()
-        },
-        {
-            id: 'PK-1024',
-            patientName: 'Hoàng Quốc Tuấn',
-            phone: '0908 888 999',
-            dob: '1992-02-28',
-            gender: 'Nam',
-            departmentId: 'da-lieu',
-            departmentName: 'Khoa Da Liễu',
-            doctorId: 'doc-009',
-            doctorName: 'BS. CKI Phan Kim Oanh',
-            room: 'Phòng 301 - Tầng 3',
-            isRandomDoctor: false,
-            type: 'priority',
-            date: getOffsetDate(1),
-            timeSlot: '14:00 - 14:30',
-            symptoms: 'Nổi mẩn đỏ ngứa vùng cẳng tay và lưng sau khi ăn hải sản.',
-            status: 'waiting',
-            diagnosis: '',
-            createdAt: new Date(Date.now() - 3600000 * 12).toISOString()
-        },
-        {
-            id: 'PK-1025',
-            patientName: 'Đặng Thu Hà',
-            phone: '0918 222 333',
-            dob: '1990-07-14',
-            gender: 'Nữ',
-            departmentId: 'san-phu-khoa',
-            departmentName: 'Khoa Sản Phụ Khoa',
-            doctorId: 'doc-013',
-            doctorName: 'ThS. BS Nguyễn Quỳnh Trang',
-            room: 'Phòng 405 - Tầng 4',
-            isRandomDoctor: false,
-            type: 'standard',
-            date: getOffsetDate(2),
-            timeSlot: '10:00 - 10:30',
-            symptoms: 'Khám thai định kỳ 22 tuần, siêu âm hình thái 4D.',
-            status: 'waiting',
-            diagnosis: '',
-            createdAt: new Date(Date.now() - 3600000 * 15).toISOString()
-        },
-
-        // 5 LỊCH ĐÃ KHÁM TRONG QUÁ KHỨ CÓ CHẨN ĐOÁN CHI TIẾT (COMPLETED)
-        {
-            id: 'PK-1026',
-            patientName: 'Võ Thị Kim Liên',
-            phone: '0977 123 456',
-            dob: '1976-11-03',
-            gender: 'Nữ',
-            departmentId: 'tai-mui-hong',
-            departmentName: 'Khoa Tai Mũi Họng',
-            doctorId: 'doc-007',
-            doctorName: 'BS. CKII Hoàng Đình Trọng',
-            room: 'Phòng 205 - Tầng 2',
-            isRandomDoctor: true,
-            type: 'standard',
-            date: getOffsetDate(-2),
-            timeSlot: '10:30 - 11:00',
-            symptoms: 'Nghẹt mũi kéo dài, đau vùng trán và hốc mắt khi cúi đầu.',
-            status: 'completed',
-            diagnosis: 'Viêm xoang hàm sàng cấp. Đã kê đơn kháng sinh và thuốc xịt kháng viêm.',
-            createdAt: new Date(Date.now() - 86400000 * 2).toISOString()
-        },
-        {
-            id: 'PK-1027',
-            patientName: 'Bùi Quang Huy',
-            phone: '0903 111 222',
-            dob: '1982-05-18',
-            gender: 'Nam',
-            departmentId: 'ngoai-chan-thuong',
-            departmentName: 'Khoa Ngoại & Chấn Thương',
-            doctorId: 'doc-012',
-            doctorName: 'BS. CKII Bùi Văn Hùng',
-            room: 'Phòng 401 - Tầng 4',
-            isRandomDoctor: false,
-            type: 'priority',
-            date: getOffsetDate(-4),
-            timeSlot: '08:30 - 09:00',
-            symptoms: 'Đau nhức khớp gối phải khi lên xuống cầu thang, có tiếng lục cục.',
-            status: 'completed',
-            diagnosis: 'Thoái hóa khớp gối độ 2. Điều trị nội khoa bảo tồn, bổ sung glucosamine.',
-            createdAt: new Date(Date.now() - 86400000 * 4).toISOString()
-        },
-        {
-            id: 'PK-1028',
-            patientName: 'Phạm Ngọc Lan',
-            phone: '0945 678 123',
-            dob: '1998-12-05',
-            gender: 'Nữ',
-            departmentId: 'mat',
-            departmentName: 'Khoa Mắt',
-            doctorId: 'doc-011',
-            doctorName: 'ThS. BS Đặng Hoài Nam',
-            room: 'Phòng 305 - Tầng 3',
-            isRandomDoctor: true,
-            type: 'standard',
-            date: getOffsetDate(-6),
-            timeSlot: '14:30 - 15:00',
-            symptoms: 'Mắt mờ nhìn xa khó, thường xuyên mỏi mắt và đau đầu khi làm việc máy tính.',
-            status: 'completed',
-            diagnosis: 'Tật khúc xạ: Cận loạn thị 2.5 độ hai mắt. Đã đo và kê đơn kính.',
-            createdAt: new Date(Date.now() - 86400000 * 6).toISOString()
-        },
-        {
-            id: 'PK-1029',
-            patientName: 'Trịnh Đình Trọng',
-            phone: '0966 333 444',
-            dob: '1985-08-30',
-            gender: 'Nam',
-            departmentId: 'noi-tong-quat',
-            departmentName: 'Khoa Nội Tổng Quát',
-            doctorId: 'doc-002',
-            doctorName: 'ThS. BS Trần Minh Đức',
-            room: 'Phòng 102 - Tầng 1',
-            isRandomDoctor: false,
-            type: 'standard',
-            date: getOffsetDate(-9),
-            timeSlot: '09:00 - 09:30',
-            symptoms: 'Nóng rát sau xương ức, nuốt vướng khó chịu, đắng miệng buổi sáng.',
-            status: 'completed',
-            diagnosis: 'Bệnh trào ngược dạ dày thực quản (GERD) độ A. Đã kê đơn thuốc ức chế PPI.',
-            createdAt: new Date(Date.now() - 86400000 * 9).toISOString()
-        },
-        {
-            id: 'PK-1030',
-            patientName: 'Ngô Phương Anh',
-            phone: '0979 555 666',
-            dob: '2021-03-22',
-            gender: 'Nữ',
-            departmentId: 'nhi-khoa',
-            departmentName: 'Khoa Nhi',
-            doctorId: 'doc-006',
-            doctorName: 'BS. CKI Vũ Quốc Bảo',
-            room: 'Phòng 106 - Tầng 1',
-            isRandomDoctor: true,
-            type: 'standard',
-            date: getOffsetDate(-12),
-            timeSlot: '15:30 - 16:00',
-            symptoms: 'Bé chậm tăng cân, rụng tóc vành khăn, đổ mồ hôi trộm ban đêm.',
-            status: 'completed',
-            diagnosis: 'Thiếu vi chất và còi xương dinh dưỡng nhẹ. Đã tư vấn bổ sung Vitamin D3 K2.',
-            createdAt: new Date(Date.now() - 86400000 * 12).toISOString()
-        }
-    ];
-
-    const STORAGE_KEY = 'healthcare_appointments_v1';
+    const STORAGE_KEY = 'miniclinic_patient_appointments_v1';
     const ITEMS_PER_PAGE = 5;
 
     // Quản lý trạng thái nội bộ
@@ -235,42 +19,35 @@
     let currentFilter = 'all'; // 'all', 'upcoming', 'completed'
 
     // =========================================================================
-    // 2. KHỞI TẠO & ĐỒNG BỘ DỮ LIỆU
+    // 1. TRUY XUẤT DỮ LIỆU TỪ LOCAL STORAGE (LỊCH THỰC TẾ)
     // =========================================================================
-    async function syncWithBackend() {
-        try {
-            const res = await fetch('/api/appointments');
-            const result = await res.json();
-            if (result && Array.isArray(result.data) && result.data.length > 0) {
-                if (window.ClinicData && typeof window.ClinicData.setAppointments === 'function') {
-                    window.ClinicData.setAppointments(result.data);
-                } else {
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(result.data));
-                }
-                renderDrawer();
-            }
-        } catch (e) {
-            console.warn('[Appointments] Cannot sync from backend:', e);
-        }
-    }
     function getStoredAppointments() {
         try {
-            if (window.ClinicData && typeof window.ClinicData.getAppointments === 'function') {
-                return window.ClinicData.getAppointments();
-            }
             const raw = localStorage.getItem(STORAGE_KEY);
             if (raw) {
                 const list = JSON.parse(raw);
-                if (Array.isArray(list) && list.length >= 10) return list;
+                if (Array.isArray(list)) return list;
             }
         } catch (e) {
             console.warn('[Appointments] Reading localStorage error:', e);
         }
-        // Nạp 10 lịch mặc định nếu chưa có hoặc ít hơn 10
+        return [];
+    }
+
+    function addAppointment(apt) {
+        if (!apt) return;
+        const list = getStoredAppointments();
+        const code = apt.code || apt.id;
+        const existingIdx = list.findIndex(a => (a.code === code || a.id === code));
+        if (existingIdx >= 0) {
+            list[existingIdx] = { ...list[existingIdx], ...apt };
+        } else {
+            list.unshift(apt);
+        }
         try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(MOCK_APPOINTMENTS));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
         } catch (e) {}
-        return [...MOCK_APPOINTMENTS];
+        renderDrawer();
     }
 
     // Lấy chữ cái đầu của bác sĩ để hiển thị avatar
@@ -293,7 +70,7 @@
     }
 
     // =========================================================================
-    // 3. TỰ ĐỘNG SINH KHUNG GIAO DIỆN NẾU TRANG CHƯA CÓ
+    // 2. TỰ ĐỘNG SINH KHUNG GIAO DIỆN NẾU TRANG CHƯA CÓ
     // =========================================================================
     function ensureDrawerDOMElements() {
         // 1. Floating launcher button
@@ -310,7 +87,7 @@
                 </div>
                 <div class="my-appts-label-box">
                     <span class="my-appts-title">Lịch Hẹn Của Bạn</span>
-                    <span class="my-appts-sub" id="myApptsCountBadge">10 lịch hẹn</span>
+                    <span class="my-appts-sub" id="myApptsCountBadge">0 lịch hẹn</span>
                 </div>
             `;
             document.body.appendChild(btn);
@@ -382,7 +159,7 @@
     }
 
     // =========================================================================
-    // 4. LOGIC MỞ/ĐÓNG DRAWER
+    // 3. LOGIC MỞ/ĐÓNG DRAWER
     // =========================================================================
     function openDrawer() {
         ensureDrawerDOMElements();
@@ -409,7 +186,7 @@
     }
 
     // =========================================================================
-    // 5. RENDER NỘI DUNG & PHÂN TRANG (5 LỊCH / TRANG)
+    // 4. RENDER NỘI DUNG & PHÂN TRANG (5 LỊCH / TRANG)
     // =========================================================================
     function renderDrawer() {
         ensureDrawerDOMElements();
@@ -417,7 +194,7 @@
         const allAppts = getStoredAppointments();
 
         // Đếm theo nhóm
-        const upcomingAppts = allAppts.filter(a => a.status === 'waiting' || a.status === 'in_progress');
+        const upcomingAppts = allAppts.filter(a => a.status === 'waiting' || a.status === 'in_progress' || a.status === 'pending' || a.status === 'approved');
         const completedAppts = allAppts.filter(a => a.status === 'completed');
 
         // Cập nhật tab badges & count badges
@@ -492,7 +269,7 @@
                 <div class="empty-state" style="padding: 40px 20px; text-align: center;">
                     <i class="fa-solid fa-calendar-xmark" style="font-size: 2.2rem; color: #a78bfa; margin-bottom: 12px; display: block;"></i>
                     <h4 style="font-size: 1rem; color: #1e293b; margin-bottom: 6px;">Không có lịch hẹn nào</h4>
-                    <p style="font-size: 0.85rem; color: #64748b;">Chưa có lịch hẹn nào trong danh mục này.</p>
+                    <p style="font-size: 0.85rem; color: #64748b;">Các lịch bạn đặt khám thành công sẽ xuất hiện tại đây để tiện theo dõi.</p>
                 </div>
             `;
             return;
@@ -513,6 +290,9 @@
             } else if (item.status === 'cancelled') {
                 statusLabel = 'Đã hủy';
                 statusClass = 'status-cancelled';
+            } else if (item.status === 'approved') {
+                statusLabel = 'Đã xác nhận';
+                statusClass = 'status-upcoming';
             }
 
             const isPriority = (item.type === 'priority');
@@ -520,10 +300,12 @@
                 ? '<span class="appt-type-badge"><i class="fa-solid fa-star"></i> Khám Ưu Tiên</span>'
                 : '<span class="appt-type-badge" style="background: #e2e8f0; color: #475569;"><i class="fa-solid fa-user"></i> Khám Thường</span>';
 
+            const apptCode = item.code || item.id;
+
             cardsHtml += `
                 <div class="drawer-appt-card">
                     <div class="appt-card-top">
-                        <span class="appt-card-id">${item.id}</span>
+                        <span class="appt-card-id">${apptCode}</span>
                         <span class="appt-status-tag ${statusClass}">
                             <i class="fa-solid ${item.status === 'completed' ? 'fa-check' : 'fa-clock'}"></i>
                             ${statusLabel}
@@ -533,8 +315,8 @@
                     <div class="appt-card-doc">
                         <div class="appt-doc-avatar">${initial}</div>
                         <div class="appt-doc-info">
-                            <div class="appt-doc-name">${item.doctorName}</div>
-                            <div class="appt-doc-dept">${item.departmentName}</div>
+                            <div class="appt-doc-name">${item.doctorName || 'Bác sĩ chuyên khoa'}</div>
+                            <div class="appt-doc-dept">${item.departmentName || 'Chuyên khoa'}</div>
                         </div>
                     </div>
 
@@ -561,7 +343,7 @@
 
                     <div class="appt-card-actions">
                         ${typeBadge}
-                        <button type="button" class="appt-btn-ticket" onclick="if(window.viewTicketById){ window.viewTicketById('${item.id}'); } else { alert('Mã phiếu khám: ${item.id}'); }">
+                        <button type="button" class="appt-btn-ticket" onclick="if(window.viewTicketById){ window.viewTicketById('${apptCode}'); } else { alert('Mã phiếu khám: ${apptCode}'); }">
                             <i class="fa-solid fa-ticket"></i> Xem Phiếu
                         </button>
                     </div>
@@ -573,7 +355,7 @@
     }
 
     // =========================================================================
-    // 6. GẮN SỰ KIỆN TOÀN CỤC
+    // 5. GẮN SỰ KIỆN TOÀN CỤC
     // =========================================================================
     function bindEvents() {
         ensureDrawerDOMElements();
@@ -596,7 +378,7 @@
             closeBtn.onclick = closeDrawer;
         }
 
-        // Backdrop Click
+        // Backdrop click
         const backdrop = document.getElementById('myApptsDrawerBackdrop');
         if (backdrop) {
             backdrop.onclick = closeDrawer;
@@ -645,19 +427,18 @@
     }
 
     // =========================================================================
-    // 7. PUBLIC API & TỰ KHỞI ĐỘNG
+    // 6. PUBLIC API & TỰ KHỞI ĐỘNG
     // =========================================================================
     const AppointmentsDrawer = {
-        mockData: MOCK_APPOINTMENTS,
         init() {
             ensureDrawerDOMElements();
             bindEvents();
             renderDrawer();
-            syncWithBackend();
         },
         open: openDrawer,
         close: closeDrawer,
         render: renderDrawer,
+        addAppointment: addAppointment,
         getAppointments: getStoredAppointments
     };
 

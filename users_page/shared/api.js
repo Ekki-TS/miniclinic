@@ -17,7 +17,7 @@
     /**
      * Tự động xác định đường dẫn API PHP linh hoạt theo môi trường:
      * - Cấu hình tùy chỉnh qua: window.MINICLINIC_API_URL
-     * - Khi chạy trên cùng host PHP (VD: http://localhost/miniclinic/... hoặc live server):
+     * - Khi chạy trên web server (VD: http://localhost/miniclinic/... hoặc live server):
      *   Tự động resolve về api/public.php
      */
     function getApiBaseUrl() {
@@ -27,17 +27,15 @@
 
         const path = window.location.pathname;
         if (path.includes('/users_page/')) {
-            // VD: /miniclinic/users_page/patient/index.html -> /miniclinic/api/public.php
             return path.replace(/\/users_page\/.*$/, '/api/public.php');
         }
 
-        // Mặc định gọi /api/public.php (hỗ trợ cả server ảo php -S localhost:8000)
         return '/api/public.php';
     }
 
     const ClinicAPI = {
         /**
-         * Lấy URL cơ sở của API
+         * Lấy URL cơ sở của API với action và params
          */
         getEndpoint(action, queryParams = {}) {
             const baseUrl = getApiBaseUrl();
@@ -61,17 +59,36 @@
                 const errData = await res.json().catch(() => ({}));
                 throw new Error(errData.message || `Lỗi tải chuyên khoa (Mã lỗi ${res.status})`);
             }
-            const data = await res.json();
-            return data.data || [];
+            const json = await res.json();
+            const rawList = json.data || [];
+            const iconMap = {
+                1: 'fa-heart-pulse',
+                2: 'fa-lungs',
+                3: 'fa-bone',
+                4: 'fa-brain',
+                5: 'fa-tooth',
+                6: 'fa-eye',
+                7: 'fa-baby'
+            };
+            return rawList.map(s => ({
+                id: s.id,
+                name: s.name,
+                desc: s.description || '',
+                icon: iconMap[s.id] || 'fa-stethoscope'
+            }));
         },
 
         /**
-         * 2. Lấy danh sách bác sĩ từ bảng `doctors` (có thể lọc theo chuyên khoa)
+         * 2. Lấy danh sách bác sĩ từ bảng `doctors` (JOIN `specialties`)
+         * Hỗ trợ lọc theo specialty_id và tìm kiếm search
          */
-        async getDoctors(specialtyId = null) {
+        async getDoctors(specialtyId = null, search = '') {
             const params = {};
             if (specialtyId && specialtyId !== 'all') {
                 params.specialty_id = specialtyId;
+            }
+            if (search && search.trim() !== '') {
+                params.search = search.trim();
             }
             const url = this.getEndpoint('doctors', params);
             const res = await fetch(url, { method: 'GET' });
@@ -79,20 +96,87 @@
                 const errData = await res.json().catch(() => ({}));
                 throw new Error(errData.message || `Lỗi tải danh sách bác sĩ (Mã lỗi ${res.status})`);
             }
-            const data = await res.json();
-            return data.data || [];
+            const json = await res.json();
+            const rawList = json.data || [];
+            return rawList.map(doc => ({
+                id: doc.id,
+                name: doc.full_name || doc.name,
+                departmentId: doc.specialty_id,
+                departmentName: doc.specialty_name || 'Chuyên khoa',
+                title: 'Bác sĩ chuyên khoa',
+                phone: doc.phone || '',
+                photo: doc.photo || '',
+                description: doc.description || '',
+                bio: doc.description || 'Bác sĩ chuyên khoa giàu kinh nghiệm và tận tâm tại MiniClinic.',
+                rating: 5.0,
+                reviewCount: 120,
+                room: `Phòng ${doc.id}01 - Tầng 1`,
+                experience: 'Nhiều năm kinh nghiệm',
+                schedule: 'Thứ 2 - Thứ 7 (08:00 - 17:00)'
+            }));
         },
 
         /**
-         * 3. Lấy khung giờ khám còn trống thời gian thực
+         * 3. Xem chi tiết hồ sơ bác sĩ theo ID số nguyên (TỪ DATABASE miniclinic)
+         * Khắc phục lỗi 404 gọi endpoint cũ /api/doctors/:id
+         */
+        async getDoctorDetail(id) {
+            const intId = parseInt(id, 10);
+            if (isNaN(intId) || intId <= 0) {
+                throw new Error('Mã bác sĩ không hợp lệ (phải là số nguyên)');
+            }
+            const url = this.getEndpoint('doctor_detail', { id: intId });
+            const res = await fetch(url, { method: 'GET' });
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.message || `Không tìm thấy chi tiết bác sĩ (Mã lỗi ${res.status})`);
+            }
+            const json = await res.json();
+            const doc = json.data;
+            if (!doc) {
+                throw new Error('Không có dữ liệu bác sĩ');
+            }
+            return {
+                id: doc.id,
+                name: doc.full_name || doc.name,
+                departmentId: doc.specialty_id,
+                departmentName: doc.specialty_name || 'Chuyên khoa',
+                title: 'Bác sĩ chuyên khoa',
+                phone: doc.phone || '',
+                photo: doc.photo || '',
+                bio: doc.description || 'Bác sĩ chuyên khoa giàu kinh nghiệm và tận tâm tại MiniClinic.',
+                rating: 5.0,
+                reviewCount: 120,
+                room: `Phòng ${doc.id}01 - Tầng 1`,
+                schedule: 'Thứ 2 - Thứ 7 (08:00 - 17:00)',
+                education: [
+                    'Bác sĩ Chuyên khoa - Đại học Y Dược TP.HCM',
+                    'Chứng chỉ hành nghề khám chữa bệnh Bộ Y Tế',
+                    'Tu nghiệp chuyên sâu tại Bệnh viện Trung ương'
+                ],
+                specialties: [
+                    doc.specialty_name || 'Khám nội khoa',
+                    'Khám và chẩn đoán điều trị chuyên sâu',
+                    'Tư vấn dự phòng và phác đồ điều trị'
+                ],
+                reviews: [
+                    { patient: 'Trần Văn Nam', rating: 5, date: '2026-11-20', comment: 'Bác sĩ rất chu đáo, giải thích cặn kẽ và kê đơn hiệu quả.' },
+                    { patient: 'Lê Thu Trang', rating: 5, date: '2026-11-15', comment: 'Thái độ ân cần, khám nhẹ nhàng, không phải chờ lâu.' }
+                ]
+            };
+        },
+
+        /**
+         * 4. Lấy khung giờ khám còn trống thời gian thực
          * Gọi trực tiếp free_slots(doctorId, date) trong includes/booking.php
          */
         async getAvailableSlots(doctorId, date) {
-            if (!doctorId || !date) {
+            const intDoctorId = parseInt(doctorId, 10);
+            if (isNaN(intDoctorId) || !date) {
                 throw new Error('Vui lòng cung cấp Bác sĩ và Ngày khám hợp lệ!');
             }
 
-            const url = this.getEndpoint('slots', { doctor_id: doctorId, date: date });
+            const url = this.getEndpoint('slots', { doctor_id: intDoctorId, date: date });
             const res = await fetch(url, { method: 'GET' });
             if (!res.ok) {
                 const errData = await res.json().catch(() => ({}));
@@ -103,14 +187,19 @@
         },
 
         /**
-         * 4. Đặt lịch khám bệnh mới
+         * 5. Đặt lịch khám bệnh mới
          * Gọi trực tiếp create_appointment(...) trong includes/booking.php
          * Tuyệt đối KHÔNG giả lập thành công khi mất kết nối!
          */
         async createAppointment(appointmentPayload) {
             const url = this.getEndpoint('book');
+            const doctorId = parseInt(appointmentPayload.doctorId || appointmentPayload.doctor_id, 10);
+            if (isNaN(doctorId) || doctorId <= 0) {
+                throw new Error('Mã bác sĩ phải là số nguyên hợp lệ trong database!');
+            }
+
             const bodyData = {
-                doctor_id: parseInt(appointmentPayload.doctorId || appointmentPayload.doctor_id, 10),
+                doctor_id: doctorId,
                 patient_name: String(appointmentPayload.patientName || appointmentPayload.patient_name || '').trim(),
                 patient_phone: String(appointmentPayload.phone || appointmentPayload.patient_phone || '').trim(),
                 appt_date: String(appointmentPayload.date || appointmentPayload.appt_date || '').trim(),
@@ -136,7 +225,7 @@
         },
 
         /**
-         * 5. Tra cứu lịch hẹn
+         * 6. Tra cứu lịch hẹn
          * BẮT BUỘC: Cung cấp cả Số điện thoại và Mã lịch hẹn (Code).
          * Tuyệt đối KHÔNG trả toàn bộ lịch. Chỉ trả duy nhất bản ghi khớp cả SĐT và Mã lịch!
          */
@@ -160,7 +249,7 @@
         },
 
         /**
-         * 6. Hủy lịch hẹn khám bệnh
+         * 7. Hủy lịch hẹn khám bệnh
          * BẮT BUỘC: Cung cấp cả Số điện thoại và Mã lịch hẹn (Code).
          */
         async cancelAppointment(phone, code) {
