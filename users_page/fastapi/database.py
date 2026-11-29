@@ -1,6 +1,6 @@
 """
-Database connection and session management for HealthCare Clinic.
-Database URL: mysql+pymysql://root:04122007@localhost:3306/pre_order
+Database connection and session management for MiniClinic.
+Configurable via environment variable: DATABASE_URL
 """
 
 import os
@@ -9,7 +9,7 @@ from sqlalchemy.orm import declarative_base, sessionmaker
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
-    "mysql+pymysql://root:04122007@localhost:3306/pre_order?charset=utf8mb4"
+    "mysql+pymysql://root:@localhost:3306/miniclinic?charset=utf8mb4"
 )
 
 engine = create_engine(

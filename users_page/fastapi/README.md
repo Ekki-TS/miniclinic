@@ -16,8 +16,9 @@ fastapi/
 ```
 
 ## 2. Chuỗi Kết Nối Cơ Sở Dữ Liệu
+Cấu hình qua biến môi trường DATABASE_URL (không lưu mật khẩu trong code):
 ```
-mysql+pymysql://root:04122007@localhost:3306/pre_order
+mysql+pymysql://root:<YOUR_PASSWORD>@localhost:3306/miniclinic
 ```
 
 ## 3. Cách Khởi Chạy Backend

@@ -1,282 +1,193 @@
 /**
- * HealthCare Clinic - FastAPI Backend Connector & Client SDK
- * Kết nối Frontend trực tiếp với FastAPI Backend (http://127.0.0.1:8000)
- * Cơ sở dữ liệu: MySQL Database pre_order
+ * MiniClinic - PHP Backend Connector & Client API SDK
+ * Kết nối Frontend trực tiếp với PHP API (api/public.php)
+ * Dùng chung database MySQL: miniclinic
+ * Gọi hàm create_appointment() trong includes/booking.php
  *
- * Endpoints:
- * 1. GET   /api/departments        - Danh mục chuyên khoa
- * 2. GET   /api/doctors            - Danh sách bác sĩ (lọc, tìm kiếm, sắp xếp)
- * 3. GET   /api/doctors/:id        - Chi tiết một bác sĩ
- * 4. GET   /api/available-slots    - Khung giờ khám còn trống thời gian thực
- * 5. POST  /api/appointments       - Đặt lịch khám mới (Lưu trực tiếp MySQL)
- * 6. GET   /api/appointments       - Tra cứu lịch hẹn (theo SĐT hoặc mã phiếu)
- * 7. PATCH /api/appointments/:id/cancel - Hủy lịch hẹn
+ * YÊU CẦU NGHIÊM NGẶT:
+ * 1. KHÔNG sử dụng dữ liệu giả (mock data).
+ * 2. KHÔNG tự động tạo thành công giả khi mất kết nối máy chủ.
+ * 3. Tra cứu và Hủy lịch BẮT BUỘC phải có đồng thời cả SĐT và Mã lịch hẹn (Code).
+ * 4. Không bao giờ trả về toàn bộ lịch của bệnh nhân khi chỉ có SĐT.
  */
 
 (function (window) {
     'use strict';
 
-    // Địa chỉ Backend FastAPI
-    const BACKEND_URL = window.HEALTHCARE_API_URL || 'http://127.0.0.1:8000';
+    /**
+     * Tự động xác định đường dẫn API PHP linh hoạt theo môi trường:
+     * - Cấu hình tùy chỉnh qua: window.MINICLINIC_API_URL
+     * - Khi chạy trên cùng host PHP (VD: http://localhost/miniclinic/... hoặc live server):
+     *   Tự động resolve về api/public.php
+     */
+    function getApiBaseUrl() {
+        if (window.MINICLINIC_API_URL) {
+            return window.MINICLINIC_API_URL;
+        }
 
-    // Helper tạo Response chuẩn JSON khi fallback
-    function createJsonResponse(data, status = 200, statusText = 'OK') {
-        const body = JSON.stringify(data);
-        return new Response(body, {
-            status,
-            statusText,
-            headers: {
-                'Content-Type': 'application/json; charset=utf-8',
-                'X-Powered-By': 'HealthCare Clinic Client SDK',
-                'Access-Control-Allow-Origin': '*'
-            }
-        });
+        const path = window.location.pathname;
+        if (path.includes('/users_page/')) {
+            // VD: /miniclinic/users_page/patient/index.html -> /miniclinic/api/public.php
+            return path.replace(/\/users_page\/.*$/, '/api/public.php');
+        }
+
+        // Mặc định gọi /api/public.php (hỗ trợ cả server ảo php -S localhost:8000)
+        return '/api/public.php';
     }
 
-    // =========================================================================
-    // 1. CLIENT SDK METHODS
-    // =========================================================================
     const ClinicAPI = {
-        backendUrl: BACKEND_URL,
-
         /**
-         * Kiểm tra trạng thái hoạt động của FastAPI backend
+         * Lấy URL cơ sở của API
          */
-        async checkHealth() {
-            try {
-                const res = await originalFetch(`${BACKEND_URL}/api/health`, { method: 'GET' });
-                return await res.json();
-            } catch (err) {
-                return { status: 'offline', error: err.message };
+        getEndpoint(action, queryParams = {}) {
+            const baseUrl = getApiBaseUrl();
+            const url = new URL(baseUrl, window.location.origin);
+            url.searchParams.set('action', action);
+            for (const [k, v] of Object.entries(queryParams)) {
+                if (v !== undefined && v !== null && v !== '') {
+                    url.searchParams.set(k, v);
+                }
             }
+            return url.toString();
         },
 
         /**
-         * Lấy danh sách chuyên khoa
+         * 1. Lấy danh sách chuyên khoa từ bảng `specialties`
          */
         async getDepartments() {
-            try {
-                const res = await originalFetch(`${BACKEND_URL}/api/departments`);
-                const data = await res.json();
-                return data.data || data;
-            } catch (err) {
-                console.warn('[ClinicAPI] Backend offline, fallback to local data:', err);
-                return window.ClinicData ? window.ClinicData.getDepartments() : [];
+            const url = this.getEndpoint('specialties');
+            const res = await fetch(url, { method: 'GET' });
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.message || `Lỗi tải chuyên khoa (Mã lỗi ${res.status})`);
             }
+            const data = await res.json();
+            return data.data || [];
         },
 
         /**
-         * Lấy danh sách bác sĩ
+         * 2. Lấy danh sách bác sĩ từ bảng `doctors` (có thể lọc theo chuyên khoa)
          */
-        async getDoctors(params = {}) {
-            const qs = new URLSearchParams();
-            if (params.department && params.department !== 'all') qs.append('department', params.department);
-            if (params.search) qs.append('search', params.search);
-            if (params.sort && params.sort !== 'default') qs.append('sort', params.sort);
-            if (params.limit) qs.append('limit', params.limit);
-
-            const url = `${BACKEND_URL}/api/doctors${qs.toString() ? '?' + qs.toString() : ''}`;
-            try {
-                const res = await originalFetch(url);
-                const data = await res.json();
-                return data;
-            } catch (err) {
-                console.warn('[ClinicAPI] Backend offline, fallback to local doctors:', err);
-                let doctors = window.ClinicData ? window.ClinicData.getDoctors(params.department, params.search) : [];
-                if (params.sort === 'rating') doctors.sort((a, b) => b.rating - a.rating);
-                else if (params.sort === 'exp') doctors.sort((a, b) => parseInt(b.experience) - parseInt(a.experience));
-                return { status: 200, success: true, total: doctors.length, data: doctors };
+        async getDoctors(specialtyId = null) {
+            const params = {};
+            if (specialtyId && specialtyId !== 'all') {
+                params.specialty_id = specialtyId;
             }
+            const url = this.getEndpoint('doctors', params);
+            const res = await fetch(url, { method: 'GET' });
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.message || `Lỗi tải danh sách bác sĩ (Mã lỗi ${res.status})`);
+            }
+            const data = await res.json();
+            return data.data || [];
         },
 
         /**
-         * Lấy chi tiết hồ sơ một bác sĩ
+         * 3. Lấy khung giờ khám còn trống thời gian thực
+         * Gọi trực tiếp free_slots(doctorId, date) trong includes/booking.php
          */
-        async getDoctorDetail(doctorId) {
-            try {
-                const res = await originalFetch(`${BACKEND_URL}/api/doctors/${doctorId}`);
-                return await res.json();
-            } catch (err) {
-                const doc = window.ClinicData ? window.ClinicData.getDoctorById(doctorId) : null;
-                return { status: doc ? 200 : 404, success: !!doc, data: doc };
+        async getAvailableSlots(doctorId, date) {
+            if (!doctorId || !date) {
+                throw new Error('Vui lòng cung cấp Bác sĩ và Ngày khám hợp lệ!');
             }
+
+            const url = this.getEndpoint('slots', { doctor_id: doctorId, date: date });
+            const res = await fetch(url, { method: 'GET' });
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.message || `Lỗi tải khung giờ trống (Mã lỗi ${res.status})`);
+            }
+            const data = await res.json();
+            return data.data || { slots: [], available_count: 0, total_slots: 0 };
         },
 
         /**
-         * Lấy khung giờ khám còn trống
+         * 4. Đặt lịch khám bệnh mới
+         * Gọi trực tiếp create_appointment(...) trong includes/booking.php
+         * Tuyệt đối KHÔNG giả lập thành công khi mất kết nối!
          */
-        async getAvailableSlots(doctorId, date, departmentId) {
-            const qs = new URLSearchParams();
-            if (doctorId) qs.append('doctorId', doctorId);
-            if (date) qs.append('date', date);
-            if (departmentId) qs.append('departmentId', departmentId);
+        async createAppointment(appointmentPayload) {
+            const url = this.getEndpoint('book');
+            const bodyData = {
+                doctor_id: parseInt(appointmentPayload.doctorId || appointmentPayload.doctor_id, 10),
+                patient_name: String(appointmentPayload.patientName || appointmentPayload.patient_name || '').trim(),
+                patient_phone: String(appointmentPayload.phone || appointmentPayload.patient_phone || '').trim(),
+                appt_date: String(appointmentPayload.date || appointmentPayload.appt_date || '').trim(),
+                appt_time: String(appointmentPayload.timeSlot || appointmentPayload.appt_time || '').trim(),
+                note: String(appointmentPayload.symptoms || appointmentPayload.note || '').trim()
+            };
 
-            try {
-                const res = await originalFetch(`${BACKEND_URL}/api/available-slots?${qs.toString()}`);
-                return await res.json();
-            } catch (err) {
-                console.warn('[ClinicAPI] Backend offline, fallback to local slots calculation.');
-                const slots = window.ClinicData ? window.ClinicData.getAvailableSlots(doctorId, date) : [];
-                return {
-                    status: 200,
-                    success: true,
-                    data: slots,
-                    slots: slots,
-                    summary: {
-                        availableCount: slots.filter(s => s.available).length,
-                        totalSlots: slots.length
-                    }
-                };
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify(bodyData)
+            });
+
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || `Không thể tạo phiếu hẹn khám bệnh (Mã lỗi ${res.status})`);
             }
+
+            return data;
         },
 
         /**
-         * Tạo phiếu hẹn khám bệnh mới
+         * 5. Tra cứu lịch hẹn
+         * BẮT BUỘC: Cung cấp cả Số điện thoại và Mã lịch hẹn (Code).
+         * Tuyệt đối KHÔNG trả toàn bộ lịch. Chỉ trả duy nhất bản ghi khớp cả SĐT và Mã lịch!
          */
-        async createAppointment(payload) {
-            try {
-                const res = await originalFetch(`${BACKEND_URL}/api/appointments`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                const data = await res.json();
-                if (res.ok && data.data && window.ClinicData && typeof window.ClinicData.addAppointment === 'function') {
-                    window.ClinicData.addAppointment(data.data);
-                }
-                return data;
-            } catch (err) {
-                console.warn('[ClinicAPI] Backend offline, saving appointment locally:', err);
-                const localApt = window.ClinicData ? window.ClinicData.createAppointment(payload) : null;
-                return { status: 201, success: true, data: localApt };
+        async lookupAppointment(phone, code) {
+            const cleanPhone = String(phone || '').trim();
+            const cleanCode = String(code || '').trim().toUpperCase();
+
+            if (!cleanPhone || !cleanCode) {
+                throw new Error('Yêu cầu bảo mật: Vui lòng nhập đầy đủ cả Số điện thoại và Mã lịch hẹn!');
             }
+
+            const url = this.getEndpoint('lookup', { phone: cleanPhone, code: cleanCode });
+            const res = await fetch(url, { method: 'GET' });
+            const data = await res.json().catch(() => ({}));
+
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || `Không tìm thấy lịch hẹn khớp với SĐT và Mã lịch (Mã lỗi ${res.status})`);
+            }
+
+            return data.data;
         },
 
         /**
-         * Tra cứu lịch hẹn
+         * 6. Hủy lịch hẹn khám bệnh
+         * BẮT BUỘC: Cung cấp cả Số điện thoại và Mã lịch hẹn (Code).
          */
-        async getAppointments(params = {}) {
-            const qs = new URLSearchParams();
-            if (params.phone) qs.append('phone', params.phone);
-            if (params.code) qs.append('code', params.code);
-            if (params.id) qs.append('id', params.id);
-            if (params.status) qs.append('status', params.status);
+        async cancelAppointment(phone, code) {
+            const cleanPhone = String(phone || '').trim();
+            const cleanCode = String(code || '').trim().toUpperCase();
 
-            try {
-                const res = await originalFetch(`${BACKEND_URL}/api/appointments?${qs.toString()}`);
-                return await res.json();
-            } catch (err) {
-                console.warn('[ClinicAPI] Backend offline, fallback to local search.');
-                const results = window.ClinicData ? window.ClinicData.getAppointmentsByPhone(params.phone || params.code || '') : [];
-                return { status: 200, success: true, total: results.length, data: results };
+            if (!cleanPhone || !cleanCode) {
+                throw new Error('Vui lòng cung cấp cả Số điện thoại và Mã lịch hẹn để thực hiện hủy!');
             }
-        },
 
-        /**
-         * Hủy lịch hẹn
-         */
-        async cancelAppointment(appointmentId) {
-            try {
-                const res = await originalFetch(`${BACKEND_URL}/api/appointments/${appointmentId}/cancel`, {
-                    method: 'PATCH'
-                });
-                const data = await res.json();
-                if (window.ClinicData && typeof window.ClinicData.cancelAppointment === 'function') {
-                    window.ClinicData.cancelAppointment(appointmentId);
-                }
-                return data;
-            } catch (err) {
-                console.warn('[ClinicAPI] Backend offline, cancel appointment locally:', err);
-                const updated = window.ClinicData ? window.ClinicData.cancelAppointment(appointmentId) : null;
-                return { status: 200, success: true, data: updated };
+            const url = this.getEndpoint('cancel');
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({ phone: cleanPhone, code: cleanCode })
+            });
+
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || `Không thể hủy lịch hẹn (Mã lỗi ${res.status})`);
             }
+
+            return data;
         }
-    };
-
-    // =========================================================================
-    // 2. TRANSPARENT BROWSER FETCH PROXY
-    // Tự động định tuyến các cuộc gọi fetch('/api/...') tới FastAPI Backend!
-    // =========================================================================
-    const originalFetch = window.fetch;
-
-    window.fetch = async function (input, init = {}) {
-        let urlStr = typeof input === 'string' ? input : (input && input.url ? input.url : '');
-
-        // Nếu gọi tới endpoint bắt đầu bằng /api/
-        if (urlStr.startsWith('/api/') || urlStr.includes('/api/')) {
-            const fullBackendUrl = urlStr.startsWith('http') ? urlStr : `${BACKEND_URL}${urlStr}`;
-            const method = (init.method || 'GET').toUpperCase();
-
-            try {
-                // Thử gửi trực tiếp tới FastAPI Server
-                const response = await originalFetch(fullBackendUrl, init);
-                console.log(`%c[FastAPI MySQL] %c${method} %c${urlStr}`,
-                    'background: #0ea5e9; color: #fff; font-weight: bold; padding: 2px 6px; border-radius: 4px;',
-                    'background: #8b5cf6; color: #fff; font-weight: bold; padding: 2px 6px; border-radius: 4px;',
-                    'color: #0ea5e9; font-weight: 600;'
-                );
-                return response;
-            } catch (netErr) {
-                // Nếu backend chưa bật hoặc mất kết nối, fallback mượt mà cho local
-                console.warn(`[FastAPI] Không thể kết nối tới backend tại ${BACKEND_URL}. Sử dụng fallback cục bộ:`, netErr.message);
-
-                const urlObj = new URL(urlStr, window.location.origin);
-                const pathname = urlObj.pathname;
-                const searchParams = urlObj.searchParams;
-
-                if (pathname === '/api/doctors' && method === 'GET') {
-                    const result = await ClinicAPI.getDoctors({
-                        department: searchParams.get('department'),
-                        search: searchParams.get('search'),
-                        limit: searchParams.get('limit'),
-                        sort: searchParams.get('sort')
-                    });
-                    return createJsonResponse(result, 200);
-                }
-
-                if (pathname === '/api/available-slots' && method === 'GET') {
-                    const result = await ClinicAPI.getAvailableSlots(
-                        searchParams.get('doctorId'),
-                        searchParams.get('date'),
-                        searchParams.get('departmentId')
-                    );
-                    return createJsonResponse(result, 200);
-                }
-
-                if (pathname === '/api/appointments' && method === 'POST') {
-                    let body = {};
-                    try {
-                        body = typeof init.body === 'string' ? JSON.parse(init.body) : init.body || {};
-                    } catch {}
-                    const result = await ClinicAPI.createAppointment(body);
-                    return createJsonResponse(result, 201);
-                }
-
-                if (pathname === '/api/appointments' && method === 'GET') {
-                    const result = await ClinicAPI.getAppointments({
-                        phone: searchParams.get('phone'),
-                        code: searchParams.get('code') || searchParams.get('id')
-                    });
-                    return createJsonResponse(result, 200);
-                }
-
-                const cancelMatch = pathname.match(/^\/api\/appointments\/([^\/]+)\/cancel$/);
-                if (cancelMatch) {
-                    const result = await ClinicAPI.cancelAppointment(cancelMatch[1]);
-                    return createJsonResponse(result, 200);
-                }
-
-                if (pathname === '/api/departments' && method === 'GET') {
-                    const deps = await ClinicAPI.getDepartments();
-                    return createJsonResponse({ status: 200, success: true, data: deps }, 200);
-                }
-
-                return createJsonResponse({ status: 503, success: false, message: 'Backend service unavailable' }, 503);
-            }
-        }
-
-        // Với các fetch tài nguyên tĩnh khác
-        return originalFetch.apply(this, arguments);
     };
 
     // Export toàn cục

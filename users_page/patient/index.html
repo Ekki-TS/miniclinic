@@ -432,15 +432,21 @@
                 </div>
 
                 <div class="lookup-box">
-                    <div class="search-input-group">
-                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
-                        <input type="text" id="searchPhoneInput" placeholder="Nhập số điện thoại hoặc mã phiếu khám (VD: PK-1001)..." autocomplete="off">
+                    <div class="search-input-group dual-lookup-group">
+                        <div class="input-with-icon">
+                            <i class="fa-solid fa-phone search-icon"></i>
+                            <input type="tel" id="searchPhoneInput" placeholder="Số điện thoại đặt hẹn (VD: 0911111111)..." autocomplete="tel" required>
+                        </div>
+                        <div class="input-with-icon">
+                            <i class="fa-solid fa-ticket search-icon"></i>
+                            <input type="text" id="searchCodeInput" placeholder="Mã lịch hẹn (VD: DEMO0001)..." autocomplete="off" required>
+                        </div>
                         <button type="button" class="btn btn-primary" id="searchBtn">
                             <i class="fa-solid fa-search"></i> Tra Cứu Ngay
                         </button>
                     </div>
                     <div class="lookup-help-text">
-                        <i class="fa-solid fa-circle-info"></i> Hệ thống hỗ trợ tra cứu nhanh bằng số điện thoại đặt hẹn hoặc mã phiếu khám điện tử
+                        <i class="fa-solid fa-shield-halved"></i> Quy tắc bảo mật: Để tra cứu hoặc hủy lịch, vui lòng cung cấp đồng thời <strong>Số điện thoại</strong> và <strong>Mã lịch hẹn</strong>.
                     </div>
                 </div>
 

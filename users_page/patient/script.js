@@ -66,6 +66,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Lookup Section
     const searchPhoneInput = document.getElementById('searchPhoneInput');
+    const searchCodeInput = document.getElementById('searchCodeInput');
     const searchBtn = document.getElementById('searchBtn');
     const appointmentResults = document.getElementById('appointmentResults');
 
@@ -615,25 +616,27 @@ document.addEventListener('DOMContentLoaded', () => {
     // 6. GỌI API LẤY KHUNG GIỜ CÒN TRỐNG (REALTIME AVAILABLE SLOTS)
     // =========================================================================
     async function loadTimeSlots() {
-        const doctorId = doctorSelect.value || 'random';
+        let doctorId = doctorSelect.value;
+        if (!doctorId || doctorId === 'random') {
+            const validOpt = Array.from(doctorSelect.options).find(o => o.value && o.value !== 'random');
+            doctorId = validOpt ? validOpt.value : '1';
+        }
         const date = appointmentDate.value || todayStr;
 
         slotSummaryPill.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Đang tải giờ trống...';
 
         try {
-            // Gọi API công khai GET /api/available-slots?doctorId=...&date=...
-            const res = await fetch(`/api/available-slots?doctorId=${encodeURIComponent(doctorId)}&date=${encodeURIComponent(date)}`);
-            const data = await res.json();
-
-            const slots = data.slots || data.data || [];
-            if (!data.success || slots.length === 0) {
+            // Gọi API PHP free_slots() trong includes/booking.php
+            const data = await ClinicAPI.getAvailableSlots(doctorId, date);
+            const slots = data.slots || [];
+            if (slots.length === 0) {
                 timeSlotsContainer.innerHTML = '<p style="color: #ef4444; font-size: 0.9rem;">Không thể nạp danh sách khung giờ khám.</p>';
                 return;
             }
 
-            const totalSlots = (data.summary && data.summary.totalSlots) ? data.summary.totalSlots : slots.length;
-            const availableCount = (data.summary && data.summary.availableCount !== undefined) 
-                ? data.summary.availableCount 
+            const totalSlots = data.total_slots || slots.length;
+            const availableCount = (data.available_count !== undefined) 
+                ? data.available_count 
                 : slots.filter(s => s.available).length;
 
             slotSummaryPill.innerHTML = `<i class="fa-solid fa-clock"></i> Còn <strong>${availableCount}/${totalSlots}</strong> khung giờ trống`;
@@ -641,9 +644,9 @@ document.addEventListener('DOMContentLoaded', () => {
             timeSlotsContainer.innerHTML = '';
             let hasSelected = false;
 
-            // Phân chia thành Ca Sáng (5 slot đầu) & Ca Chiều (5 slot sau)
-            const morningSlots = slots.slice(0, 5);
-            const afternoonSlots = slots.slice(5);
+            // Phân chia theo thời gian: Ca Sáng (<12:00) & Ca Chiều (>=12:00)
+            const morningSlots = slots.filter(s => (s.time || s.slot) < '12:00');
+            const afternoonSlots = slots.filter(s => (s.time || s.slot) >= '12:00');
 
             function createSessionBlock(title, iconClass, iconColor, rangeStr, sessionSlots) {
                 const section = document.createElement('div');
@@ -859,19 +862,22 @@ document.addEventListener('DOMContentLoaded', () => {
         const examType = document.querySelector('input[name="examType"]:checked').value;
         const gender = document.querySelector('input[name="gender"]:checked').value;
 
-        // BẢO ĐẢM NGUYÊN TẮC: Khám Thường LUÔN LUÔN ghép ngẫu nhiên bác sĩ
-        const finalDoctorId = (examType === 'standard') ? 'random' : (doctorSelect.value || 'random');
+        // BẢO ĐẢM NGUYÊN TẮC: Khám Thường xếp bác sĩ khoa đó, Khám Ưu Tiên theo bác sĩ đã chọn
+        let finalDoctorId = parseInt(doctorSelect.value, 10);
+        if (isNaN(finalDoctorId) || examType === 'standard' || doctorSelect.value === 'random') {
+            const validOpt = Array.from(doctorSelect.options).find(o => o.value && o.value !== 'random' && !isNaN(parseInt(o.value, 10)));
+            finalDoctorId = validOpt ? parseInt(validOpt.value, 10) : 1;
+        }
+
+        const rawSlot = selectedTimeSlotInput.value || '';
+        const apptTime = rawSlot.includes('-') ? rawSlot.split('-')[0].trim() : rawSlot.trim();
 
         const payload = {
+            doctorId: finalDoctorId,
             patientName: patientName.value.trim(),
             phone: patientPhone.value.trim().replace(/[\s\.\-]+/g, ''),
-            dob: patientDob.value,
-            gender: gender,
-            departmentId: departmentSelect.value,
-            doctorId: finalDoctorId,
-            type: examType,
             date: appointmentDate.value,
-            timeSlot: selectedTimeSlotInput.value,
+            timeSlot: apptTime,
             symptoms: patientSymptoms.value.trim()
         };
 
@@ -880,33 +886,39 @@ document.addEventListener('DOMContentLoaded', () => {
         bookingSpinner.style.display = 'inline-block';
 
         try {
-            // GỌI API CÔNG KHAI POST /api/appointments
-            const response = await fetch('/api/appointments', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
+            // GỌI TRỰC TIẾP PHP API create_appointment() trong includes/booking.php
+            const result = await ClinicAPI.createAppointment(payload);
 
-            const result = await response.json();
+            if (result.success && result.data && result.data.code) {
+                const assignedDocName = doctorSelect.options[doctorSelect.selectedIndex]?.text || 'Bác sĩ chuyên khoa';
+                const deptName = departmentSelect.options[departmentSelect.selectedIndex]?.text || 'Chuyên khoa';
 
-            if (response.status === 201 && result.success) {
-                currentActiveTicket = result.appointment;
+                currentActiveTicket = {
+                    id: result.data.code,
+                    code: result.data.code,
+                    patientName: payload.patientName,
+                    phone: payload.phone,
+                    gender: gender,
+                    departmentName: deptName,
+                    doctorName: assignedDocName,
+                    room: `Phòng khám số ${finalDoctorId}`,
+                    date: payload.date,
+                    timeSlot: apptTime,
+                    symptoms: payload.symptoms,
+                    type: examType,
+                    status: 'pending'
+                };
 
-                // Thông báo thành công
-                if (result.isRandomDoctor) {
-                    showToast(`Đặt lịch thành công! Hệ thống đã xếp ngẫu nhiên ${result.assignedDoctor.name} (${result.assignedDoctor.room}) cho bạn.`, 'success');
-                } else {
-                    showToast(`Đặt lịch khám thành công với ${result.assignedDoctor.name}!`, 'success');
-                }
+                // Thông báo thành công với Mã lịch hẹn
+                showToast(`Đặt lịch thành công! Mã lịch hẹn của bạn là: ${result.data.code}`, 'success');
 
                 // Mở Modal Phiếu khám điện tử
-                openTicketModal(result.appointment, result.assignedDoctor, result.isRandomDoctor);
+                openTicketModal(currentActiveTicket, { name: assignedDocName, room: currentActiveTicket.room }, false);
 
-                // Tự động nạp kết quả vào ô tra cứu để người dùng thấy ngay
-                if (searchPhoneInput) {
-                    searchPhoneInput.value = payload.phone;
-                    renderSearchResults(payload.phone);
-                }
+                // Nạp kết quả vào ô tra cứu (cả SĐT và Mã lịch) để người dùng thấy ngay
+                if (searchPhoneInput) searchPhoneInput.value = payload.phone;
+                if (searchCodeInput) searchCodeInput.value = result.data.code;
+                renderSearchResults(payload.phone, result.data.code);
 
                 // Cập nhật lại danh sách Lịch Hẹn Của Bạn (Right Drawer)
                 if (typeof renderMyAppointmentsDrawer === 'function') {
@@ -920,18 +932,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 patientName.value = '';
                 patientPhone.value = '';
                 patientSymptoms.value = '';
-                patientDob.value = '';
+                if (patientDob) patientDob.value = '';
             } else {
                 showToast(result.message || 'Không thể tạo lịch hẹn!', 'error');
-                if (result.errors) {
-                    if (result.errors.patientName) nameError.textContent = result.errors.patientName;
-                    if (result.errors.phone) phoneError.textContent = result.errors.phone;
-                    if (result.errors.timeSlot) timeSlotError.textContent = result.errors.timeSlot;
-                }
             }
         } catch (err) {
-            console.error('Lỗi gửi API đặt lịch:', err);
-            showToast('Lỗi máy chủ khi tạo lịch hẹn!', 'error');
+            console.error('Lỗi gửi API đặt lịch PHP:', err);
+            // HIỂN THỊ LỖI THỰC TẾ, TUYỆT ĐỐI KHÔNG TỰ TẠO DỮ LIỆU GIẢ!
+            showToast(`Lỗi đặt lịch: ${err.message}`, 'error');
         } finally {
             submitBookingBtn.disabled = false;
             bookingSpinner.style.display = 'none';
@@ -1060,160 +1068,144 @@ Hotline hỗ trợ 24/7: 1900 6868
     }
 
     // =========================================================================
-    // 10. TRA CỨU LỊCH HẸN THEO SĐT / MÃ PHIẾU
+    // 10. TRA CỨU LỊCH HẸN BẮT BUỘC CẢ SĐT + MÃ LỊCH (CODE), KHÔNG TRẢ TOÀN BỘ
     // =========================================================================
-    async function renderSearchResults(query) {
-        if (!query || !query.trim()) {
+    async function renderSearchResults(phone, code) {
+        phone = (phone || '').trim();
+        code = (code || '').trim().toUpperCase();
+
+        if (!phone || !code) {
             appointmentResults.innerHTML = '';
             return;
         }
 
         try {
-            // Gọi API công khai GET /api/appointments?phone=...
-            const cleanQuery = query.trim().replace(/[\s\.\-]+/g, '');
-            const res = await fetch(`/api/appointments?phone=${encodeURIComponent(cleanQuery)}&id=${encodeURIComponent(query.trim())}`);
-            const data = await res.json();
-
-            if (!data.success || !data.data || data.data.length === 0) {
+            const item = await ClinicAPI.lookupAppointment(phone, code);
+            if (!item) {
                 appointmentResults.innerHTML = `
                     <div class="empty-state">
                         <i class="fa-regular fa-face-frown"></i>
-                        <h4>Không tìm thấy lịch hẹn nào</h4>
-                        <p>Không có phiếu khám nào khớp với thông tin "${query}". Vui lòng kiểm tra lại số điện thoại hoặc đặt lịch mới.</p>
+                        <h4>Không tìm thấy lịch hẹn</h4>
+                        <p>Không có phiếu khám nào khớp với SĐT "${phone}" và Mã "${code}". Vui lòng kiểm tra lại!</p>
                     </div>
                 `;
                 return;
             }
 
-            let html = '';
-            data.data.forEach(item => {
-                const isPriority = item.type === 'priority';
-                const statusConfig = getStatusBadge(item.status);
-                const randomBadge = item.isRandomDoctor 
-                    ? '<span class="random-badge"><i class="fa-solid fa-shuffle"></i> Ghép ngẫu nhiên</span>' 
-                    : '';
+            const statusConfig = getStatusBadge(item.status);
+            const timeStr = (item.appt_time || '').substring(0, 5);
+            const dateStr = formatDateVN(item.appt_date);
 
-                html += `
-                    <div class="ticket-card ${isPriority ? 'is-priority' : ''}">
-                        <div class="ticket-badge-box">
-                            <div class="ticket-code">${item.id}</div>
-                            <div class="ticket-type-tag ${item.type}">
-                                ${isPriority ? '<i class="fa-solid fa-star"></i> KHÁM ƯU TIÊN' : 'TIÊU CHUẨN'}
-                            </div>
-                        </div>
-
-                        <div class="ticket-main-info">
-                            <h4>${item.patientName} (${item.phone})</h4>
-                            <div class="ticket-meta">
-                                <span><i class="fa-solid fa-hospital"></i> ${item.departmentName}</span>
-                                <span><i class="fa-solid fa-user-doctor"></i> ${item.doctorName} ${randomBadge}</span>
-                                <span><i class="fa-solid fa-door-open"></i> ${item.room}</span>
-                                <span><i class="fa-regular fa-clock"></i> ${formatDateVN(item.date)} (${item.timeSlot})</span>
-                            </div>
-                            <p style="font-size: 0.85rem; color: #475569;">
-                                <strong>Triệu chứng:</strong> ${item.symptoms || 'Khám sức khỏe định kỳ'}
-                            </p>
-                            ${item.diagnosis ? `
-                                <p style="font-size: 0.85rem; color: #0284c7; margin-top: 6px; background: #e0f2fe; padding: 6px 12px; border-radius: 6px; border-left: 3px solid #0284c7;">
-                                    <strong><i class="fa-solid fa-stethoscope"></i> Chẩn đoán bác sĩ:</strong> ${item.diagnosis}
-                                </p>
-                            ` : ''}
-                        </div>
-
-                        <div class="ticket-status-col">
-                            <span class="status-pill ${statusConfig.class}">
-                                <i class="${statusConfig.icon}"></i> ${statusConfig.label}
-                            </span>
-
-                            <div style="display: flex; gap: 8px;">
-                                <button type="button" class="btn btn-outline" style="padding: 6px 12px; font-size: 0.8rem;" onclick="viewTicketById('${item.id}')">
-                                    <i class="fa-solid fa-eye"></i> Xem Phiếu
-                                </button>
-                                ${item.status === 'waiting' ? `
-                                    <button type="button" class="btn btn-danger" style="padding: 6px 12px; font-size: 0.8rem;" onclick="cancelAppointmentItem('${item.id}', '${item.phone}')">
-                                        <i class="fa-solid fa-ban"></i> Hủy
-                                    </button>
-                                ` : ''}
-                            </div>
+            appointmentResults.innerHTML = `
+                <div class="ticket-card">
+                    <div class="ticket-badge-box">
+                        <div class="ticket-code">${item.code}</div>
+                        <div class="ticket-type-tag standard">
+                            MÃ HẸN KHÁM
                         </div>
                     </div>
-                `;
-            });
 
-            appointmentResults.innerHTML = html;
+                    <div class="ticket-main-info">
+                        <h4>${item.patient_name} (${item.patient_phone})</h4>
+                        <div class="ticket-meta">
+                            <span><i class="fa-solid fa-hospital"></i> ${item.specialty_name || 'Chuyên khoa'}</span>
+                            <span><i class="fa-solid fa-user-doctor"></i> ${item.doctor_name || 'Bác sĩ'}</span>
+                            <span><i class="fa-regular fa-clock"></i> ${dateStr} (${timeStr})</span>
+                        </div>
+                        <p style="font-size: 0.85rem; color: #475569; margin-top: 6px;">
+                            <strong>Ghi chú / Triệu chứng:</strong> ${item.note || 'Khám bệnh theo lịch'}
+                        </p>
+                    </div>
 
+                    <div class="ticket-status-col">
+                        <span class="status-pill ${statusConfig.class}">
+                            <i class="${statusConfig.icon}"></i> ${statusConfig.label}
+                        </span>
+
+                        <div style="display: flex; gap: 8px;">
+                            ${(item.status === 'pending' || item.status === 'approved') ? `
+                                <button type="button" class="btn btn-danger" style="padding: 6px 14px; font-size: 0.85rem;" onclick="cancelAppointmentItem('${item.code}', '${item.patient_phone}')">
+                                    <i class="fa-solid fa-ban"></i> Hủy Lịch Hẹn
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
         } catch (err) {
             console.error('Lỗi tra cứu lịch hẹn:', err);
-            appointmentResults.innerHTML = '<p style="color: #ef4444; text-align: center;">Lỗi kết nối khi tra cứu lịch hẹn!</p>';
+            appointmentResults.innerHTML = `
+                <div class="empty-state">
+                    <i class="fa-regular fa-face-frown"></i>
+                    <h4>Không tìm thấy lịch hẹn</h4>
+                    <p>${err.message || 'Không tìm thấy phiếu khám khớp với thông tin cung cấp.'}</p>
+                </div>
+            `;
         }
     }
 
     if (searchBtn) {
         searchBtn.addEventListener('click', () => {
-            const val = (searchPhoneInput ? searchPhoneInput.value : '').trim();
-            if (!val) {
+            const phone = (searchPhoneInput ? searchPhoneInput.value : '').trim();
+            const code = (searchCodeInput ? searchCodeInput.value : '').trim();
+            if (!phone && !code) {
                 appointmentResults.innerHTML = '';
                 return;
             }
-            renderSearchResults(val);
+            if (!phone || !code) {
+                showToast('Yêu cầu bảo mật: Vui lòng nhập cả Số điện thoại và Mã lịch hẹn!', 'warning');
+                return;
+            }
+            renderSearchResults(phone, code);
         });
     }
 
     if (searchPhoneInput) {
         searchPhoneInput.addEventListener('keypress', (e) => {
             if (e.key === 'Enter') {
-                const val = searchPhoneInput.value.trim();
-                if (!val) {
-                    appointmentResults.innerHTML = '';
-                    return;
-                }
-                renderSearchResults(val);
+                const phone = searchPhoneInput.value.trim();
+                const code = searchCodeInput ? searchCodeInput.value.trim() : '';
+                if (phone && code) renderSearchResults(phone, code);
+                else if (searchCodeInput) searchCodeInput.focus();
             }
         });
 
-        // Tự động ẩn thông báo/kết quả khi người dùng xóa trắng ô tìm kiếm
         searchPhoneInput.addEventListener('input', () => {
-            if (!searchPhoneInput.value.trim()) {
+            if (!searchPhoneInput.value.trim() && (!searchCodeInput || !searchCodeInput.value.trim())) {
                 appointmentResults.innerHTML = '';
             }
         });
     }
 
-    // Xóa bỏ nút điện thoại mẫu không còn sử dụng
-
-    window.viewTicketById = function (id) {
-        const apt = window.ClinicData.getAppointmentById(id);
-        if (apt) {
-            const doc = window.ClinicData.getDoctorById(apt.doctorId) || {
-                name: apt.doctorName,
-                room: apt.room
-            };
-            openTicketModal(apt, doc, apt.isRandomDoctor);
-        } else {
-            showToast('Không tìm thấy thông tin phiếu khám!', 'error');
-        }
-    };
-
-    window.cancelAppointmentItem = async function (id, phone) {
-        if (confirm(`Bạn có chắc chắn muốn hủy lịch hẹn khám bệnh '${id}' không?`)) {
-            try {
-                // Gọi API hủy lịch PATCH /api/appointments/:id/cancel
-                const res = await fetch(`/api/appointments/${id}/cancel`, { method: 'PATCH' });
-                const data = await res.json();
-                if (data.success) {
-                    showToast('Đã hủy lịch hẹn thành công!', 'success');
-                    renderSearchResults(phone);
-                    loadTimeSlots();
-                    if (typeof renderMyAppointmentsDrawer === 'function') {
-                        renderMyAppointmentsDrawer();
-                    }
-                } else {
-                    showToast(data.message || 'Không thể hủy lịch hẹn!', 'error');
-                }
-            } catch (err) {
-                console.error('Lỗi hủy lịch hẹn:', err);
-                showToast('Lỗi máy chủ khi hủy lịch hẹn!', 'error');
+    if (searchCodeInput) {
+        searchCodeInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                const phone = searchPhoneInput ? searchPhoneInput.value.trim() : '';
+                const code = searchCodeInput.value.trim();
+                if (phone && code) renderSearchResults(phone, code);
+                else if (searchPhoneInput && !phone) searchPhoneInput.focus();
             }
+        });
+
+        searchCodeInput.addEventListener('input', () => {
+            if (!searchCodeInput.value.trim() && (!searchPhoneInput || !searchPhoneInput.value.trim())) {
+                appointmentResults.innerHTML = '';
+            }
+        });
+    }
+
+    window.cancelAppointmentItem = async function (code, phone) {
+        if (!confirm(`Bạn có chắc chắn muốn hủy lịch hẹn khám bệnh có mã '${code}' không?`)) {
+            return;
+        }
+
+        try {
+            const res = await ClinicAPI.cancelAppointment(phone, code);
+            showToast(res.message || 'Đã hủy lịch hẹn thành công!', 'success');
+            renderSearchResults(phone, code);
+            loadTimeSlots();
+        } catch (err) {
+            showToast(err.message || 'Không thể hủy lịch hẹn!', 'error');
         }
     };
 
@@ -1222,12 +1214,16 @@ Hotline hỗ trợ 24/7: 1900 6868
     // =========================================================================
     function getStatusBadge(status) {
         switch (status) {
+            case 'pending':
+                return { class: 'status-waiting', label: 'Chờ Duyệt', icon: 'fa-regular fa-clock' };
+            case 'approved':
+                return { class: 'status-completed', label: 'Đã Duyệt (Sẵn Sàng)', icon: 'fa-solid fa-circle-check' };
+            case 'cancelled':
+                return { class: 'status-cancelled', label: 'Đã Hủy Lịch', icon: 'fa-solid fa-ban' };
             case 'in_progress':
                 return { class: 'status-in_progress', label: 'Đang Khám', icon: 'fa-solid fa-spinner fa-spin' };
             case 'completed':
                 return { class: 'status-completed', label: 'Đã Khám Xong', icon: 'fa-solid fa-check' };
-            case 'cancelled':
-                return { class: 'status-cancelled', label: 'Đã Hủy Lịch', icon: 'fa-solid fa-xmark' };
             default:
                 return { class: 'status-waiting', label: 'Chờ Tiếp Nhận', icon: 'fa-regular fa-clock' };
         }
